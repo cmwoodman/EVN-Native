@@ -504,6 +504,6 @@ That's why `plugin.json` exists: after conversion, nothing else in a plug-in rec
 - **Inside Macintosh: More Macintosh Toolbox** (Apple, 1993), *Resource Manager*: the resource fork.
 - **AppleSingle/AppleDouble Formats for Foreign Files** (Apple, 1990); **MacBinary II** and **III** (the MacBinary standards); **BinHex 4.0** (Yves Lempereur).
 - **The Unarchiver** (`unar`), for StuffIt and Compact Pro: <https://theunarchiver.com>.
-- **EV Nova Community Edition**, `src/paths.c`: how folders and plug-ins are found: <https://github.com/andrews05/EV-Nova-CE>.
+- **EV Nova Community Edition**, `src/paths.c`: how folders and plug-ins are found: <https://github.com/ev-community/EV-Nova-CE>.
 - **SpacePort** (Michael Hewitt, Brian Norwood, andrews05), **Plug-in Converter** and **rleduce**: <https://andrews05.github.io/evstuff>.
 - **The Nova Bible** (ATMOS), the game's own guide to every resource. Not copied here.

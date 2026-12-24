@@ -20,14 +20,23 @@
     <!-- 1. get the game -->
     <section id="get" class="screen" hidden>
       <h1>Get EV Nova</h1>
-      <p>EV Nova Community Edition is free. The launcher can download it from
-        escape-velocity.games (<span id="ce-size">88 MB</span>), or use an EV Nova folder you already have.
-        Your own folder is never changed: its plug-ins and pilots are copied into <span class="path" id="home-1"></span>.</p>
+      <p id="get-text"></p>
+      <dl class="box source">
+        <dt>From</dt><dd><button class="link" id="src-page">escape-velocity.games</button> <span id="src-now"></span></dd>
+        <dt>Version</dt><dd id="src-name"></dd>
+        <dt>File</dt><dd class="mono" id="src-url"></dd>
+        <dt>SHA-256</dt><dd class="mono" id="src-sha"></dd>
+        <dt>MD5</dt><dd class="mono" id="src-md5"></dd>
+      </dl>
       <div class="buttons">
-        <button class="pill" id="download">Download EV Nova</button>
-        <button class="pill grey" id="choose">Use my EV Nova folder…</button>
+        <button class="pill" id="download">Download it</button>
+        <button class="pill grey" id="choose-zip">I have the zip…</button>
+        <button class="pill grey" id="choose">I have the folder…</button>
       </div>
       <p class="error" id="get-error" hidden></p>
+      <p class="hint-line wide"><b>Download it</b> gets this file and checks both checksums before using it; <b>I have the zip</b>
+        checks yours the same way. The site publishes none, so these are EVN-Native's, taken from its file. Your own zip or folder is never
+        changed; a folder's plug-ins and pilots are copied into <span class="path" id="home-1"></span>.</p>
     </section>
 
     <!-- 2. make the game -->
@@ -35,6 +44,12 @@
       <h1 id="make-title">Make the game</h1>
       <p id="make-text">EV Nova is made for this Mac from the game's own code. It happens once, takes a few
         minutes, and needs nothing from the internet.</p>
+      <dl class="box source">
+        <dt>Source</dt><dd id="got-from"></dd>
+        <dt>SHA-256</dt><dd class="mono" id="got-sha"></dd>
+        <dt>MD5</dt><dd class="mono" id="got-md5"></dd>
+        <dt>EV Nova.exe</dt><dd class="mono" id="made-sha"></dd>
+      </dl>
       <div class="row" id="cc-row">
         <span class="label">C compiler</span>
         <span id="cc-name"></span>

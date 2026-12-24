@@ -23,6 +23,7 @@ function setError(id, text) {
 
 const TASK_TITLES = {
   download: "Downloading EV Nova",
+  unpack: "Unpacking EV Nova",
   make: "Making the game",
   edition: "Downloading the edition",
   compiler: "Getting a C compiler",
@@ -32,7 +33,7 @@ async function refresh() {
   state = await invoke("state");
   $("version").textContent = `v${state.version}`;
   $("home-1").textContent = state.home + "/EV Nova";
-  $("ce-size").textContent = MB(state.ce_size) || "88 MB";
+  renderSource();
   $("game-dir").textContent = state.game.dir || "none yet";
   $("change").hidden = !state.game.dir;
 
@@ -40,6 +41,7 @@ async function refresh() {
   if (state.task) return showTask(state.task);
   if (!state.game.dir || !state.game.ok) {
     setError("get-error", state.game.dir ? state.game.error : "");
+    checkSite();
     return show("get");
   }
   if (!state.made || state.outdated) {
@@ -54,6 +56,7 @@ async function refresh() {
         ? `${state.game.name} is made for this Mac from the game's own code. It happens once, takes a few minutes, and needs nothing from the internet.`
         : `${state.game.name} is made for this computer from the game's own code. It happens once and takes a few minutes.` +
           (fetchZig ? " First the launcher downloads the C compiler it uses, zig, from ziglang.org." : "");
+    renderGot();
     $("cc-name").textContent = cc.ok ? cc.name : fetchZig ? "zig, downloaded when you start" : mac ? "none on this Mac" : "none on this computer";
     $("cc-name").className = cc.ok || fetchZig ? "ok" : "missing";
     $("xcode").hidden = cc.ok || !mac;
@@ -64,6 +67,65 @@ async function refresh() {
   renderPlay();
   renderDisplay();
   show("play");
+}
+
+// Where the game comes from, said before anything is downloaded: the launcher needs the Windows
+// version, whichever computer this is, since it makes the game from that version's EV Nova.exe.
+// The checksums are the list's (mirror.json), for a player checking their own download.
+function renderSource() {
+  const s = state.source;
+  $("get-text").textContent =
+    "First, get the Windows version of EV Nova. It's free from escape-velocity.games. The launcher converts its EV Nova.exe into a game made for " +
+    (state.os === "macos" ? "this Mac, so the Mac download there won't work." : state.os === "linux" ? "this Linux computer." : "this computer.");
+  $("src-name").textContent = [s.name, s.version].filter(Boolean).join(" ") + ", for Windows" + (s.size ? ` (${MB(s.size)})` : "");
+  row("src-url", s.url);
+  row("src-sha", s.sha256);
+  row("src-md5", s.md5);
+}
+
+// One line of a source box, gone when there's nothing to say; `ok` says how a checksum compared.
+function row(id, text, ok) {
+  const dd = $(id);
+  dd.textContent = text || "";
+  dd.hidden = dd.previousElementSibling.hidden = !text;
+  if (!text || ok === undefined) return;
+  const s = document.createElement("span");
+  s.className = ok ? "ok" : "note";
+  s.textContent = ok ? " ✓ matches" : " differs from the listed file";
+  dd.append(s);
+}
+
+// Whether the site still has the listed file, going by the size and date it gives: that's all it says
+// without sending the whole file, so that's all this claims. Asked once, as the screen first shows. A different one there is most likely a newer release than the launcher knows.
+let siteAsked = false;
+async function checkSite() {
+  if (siteAsked) return;
+  siteAsked = true;
+  const now = $("src-now");
+  now.className = "dim small";
+  now.textContent = "checking…";
+  const said = await invoke("check_source").catch(() => "unknown");
+  const since = new Date(state.source.modified);
+  const day = isNaN(since) ? "" : ` (${since.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })})`;
+  now.className = (said === "same" ? "ok" : said === "different" ? "note" : "dim") + " small";
+  now.textContent = {
+    same: `✓ same size and date on the site now${day}`,
+    different: `the site has another file now; this one, ${state.source.version}, is what the launcher uses`,
+  }[said] || "couldn't check the site just now";
+}
+
+// What the game is made from: the zip it came in, with checksums worked out from that very file, and
+// its EV Nova.exe, known by its own.
+function renderGot() {
+  const g = state.got;
+  row("got-from", !g ? (state.game.downloaded ? "Downloaded by the launcher" : "Your EV Nova folder") : g.from ? `Downloaded from ${g.from}` : `Your zip, ${g.file}`);
+  row("got-sha", g && g.sha256, g && g.listed);
+  row("got-md5", g && g.md5, g && g.listed);
+  row("made-sha", state.game.sha256);
+  const s = document.createElement("span");
+  s.className = "ok";
+  s.textContent = ` ✓ ${state.game.name}`;
+  $("made-sha").append(s);
 }
 
 function renderPlay() {
@@ -171,13 +233,13 @@ function showTask(name) {
   show("task");
 }
 
-async function startTask(cmd, name, errId) {
+async function startTask(cmd, name, errId, args) {
   setError(errId, "");
   $("task-fill").style.width = "0%";
   $("task-step").textContent = "";
   $("task-log").textContent = "";
   try {
-    await invoke(cmd);
+    await invoke(cmd, args);
     showTask(name);
   } catch (err) {
     setError(errId, String(err));
@@ -203,7 +265,7 @@ listen("task-done", async (ev) => {
   await refresh();
   if (thenMake && ev.payload.ok && state.compiler.ok) return startTask("make_game", "make", "make-error");
   if (!ev.payload.ok) {
-    const where = { download: "get-error", make: "make-error", compiler: "make-error", edition: "play-error" }[ev.payload.task] || "play-error";
+    const where = { download: "get-error", unpack: "get-error", make: "make-error", compiler: "make-error", edition: "play-error" }[ev.payload.task] || "play-error";
     setError(where, ev.payload.message);
   }
 });
@@ -236,6 +298,11 @@ async function chooseFolder() {
   await refresh();
 }
 
+$("choose-zip").onclick = async () => {
+  const path = await dialog.open({ title: "Choose the EV Nova zip you downloaded", filters: [{ name: "Zip files", extensions: ["zip"] }] });
+  if (path) startTask("choose_zip", "unpack", "get-error", { path });
+};
+$("src-page").onclick = () => invoke("open_source").catch((err) => setError("get-error", String(err)));
 $("choose").onclick = chooseFolder;
 $("change").onclick = chooseFolder;
 $("make-go").onclick = () => {

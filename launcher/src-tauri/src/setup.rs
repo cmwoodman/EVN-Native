@@ -135,6 +135,9 @@ pub fn normalize_game_folder(chosen: &Path) -> Option<PathBuf> {
     cands.into_iter().find(|d| d.join("EV Nova.exe").is_file()).map(|d| fs::canonicalize(&d).unwrap_or(d))
 }
 
+/// Said of a folder or a zip without the game: most likely the Mac's own version was chosen.
+pub const NO_EXE: &str = "There's no EV Nova.exe there. The launcher needs the Windows version of EV Nova, on a Mac too.";
+
 /// Which build the folder's EV Nova.exe is.
 pub fn identify(engine: &Path, game: &Path) -> Result<GameBuild, String> {
     let exe = game.join("EV Nova.exe");
@@ -156,8 +159,8 @@ pub fn identify(engine: &Path, game: &Path) -> Result<GameBuild, String> {
             });
         }
     }
-    Err("This EV Nova.exe isn't a version the launcher knows yet. It plays EV Nova Community Edition r4 \
-         (escape-velocity.games); a launcher update adds new ones."
+    Err("This EV Nova.exe isn't a release the launcher can use yet. It needs EV Nova Community Edition r4, \
+         the one on escape-velocity.games; a launcher update adds newer ones."
         .into())
 }
 

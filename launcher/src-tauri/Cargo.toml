@@ -17,6 +17,8 @@ tauri-plugin-dialog = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
+# shown beside the SHA-256, for players who check a download by its MD5
+md-5 = "0.10"
 # the translator, in process (lib name xi_recomp)
 ev-recomp = { path = "../../crates/recomp" }
 ureq = { version = "2", features = ["json"] }

@@ -27,7 +27,7 @@ The fonts are compiled into the engine unchanged. `third_party/fonts/README.md` 
 
 Escape Velocity Nova was made by Matt Burch and ATMOS and published by Ambrosia Software, first for Mac OS 9 and Mac OS
 X, then for Windows, which ATMOS helped bring it to. Its Windows fixes come from EV Nova
-Community Edition by andrews05 and FunkyFr3sh, <https://github.com/andrews05/EV-Nova-CE>.
+Community Edition by andrews05 and FunkyFr3sh, <https://github.com/ev-community/EV-Nova-CE>.
 
 This project is not affiliated with or endorsed by any of them. It holds none of the game's code or data, and none of
 Community Edition's. Each player's copy of the game is translated and built on their own machine from their own

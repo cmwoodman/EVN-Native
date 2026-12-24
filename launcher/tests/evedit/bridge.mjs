@@ -50,8 +50,8 @@ async function handle(who, cmd, args) {
   }
   if (cmd === 'state') {
     const p = await run(who, 'plugins', {});
-    return { ok: { version: '0.1.0', home: join(S, 'run', who, 'home'), data: '', game: { dir: GAME, ok: true, error: '', name: 'EV Nova CE', label: 'ce-r4', downloaded: false },
-      made: true, outdated: false, compiler: { ok: true, name: 'clang' }, ce_size: 0,
+    return { ok: { version: '0.1.0', home: join(S, 'run', who, 'home'), data: '', game: { dir: GAME, ok: true, error: '', name: 'EV Nova CE', label: 'ce-r4', sha256: '', downloaded: false },
+      made: true, outdated: false, compiler: { ok: true, name: 'clang' }, source: { page: '', url: '', name: 'EV Nova Community Edition', version: 'r4', file: '', size: 0, sha256: '', md5: '', modified: '' }, got: null,
       editions: [{ name: 'EV Nova', about: 'Matt Burch and ATMOS, 2002', installed: true, tc: null, size: 0 }], edition: 'EV Nova',
       plugins: p.plugins, task: null, running: false, display: { window: true, zoom: 1 } } };
   }

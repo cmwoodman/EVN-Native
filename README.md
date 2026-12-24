@@ -64,9 +64,16 @@ What runs today, on macOS:
 - Xcode's clang, a version with `#embed`. Apple clang 21 is what's used.
 - Rust (stable), Python 3, and SDL3 from Homebrew (`brew install sdl3`).
 - For discovery only: Ghidra 11.3.x (it needs Jython; Ghidra 12 has only PyGhidra) and JDK 21.
-- EV Nova Community Edition: the full game,
-  <https://download.escape-velocity.games/EV_Nova_Community_Edition.zip> (about 88 MB). Unzip it under `inputs/`
-  (gitignored).
+- EV Nova Community Edition r4, the Windows version (on a Mac or Linux too: its `EV Nova.exe` is what gets
+  translated). It's free from <https://escape-velocity.games/>. Unzip it under `inputs/` (gitignored).
+
+  | | |
+  | --- | --- |
+  | File | <https://download.escape-velocity.games/EV_Nova_Community_Edition.zip>, 87,952,636 bytes |
+  | SHA-256 | `cc6a126de619a12c5ecbdc0ff482e66f7631901625eb6798579ac6704f4871fe` |
+  | MD5 | `c854b39bb91c32b7126b97f408a07e4b` |
+
+  The checksums were taken here, from that file: the site publishes none.
 
 ## Discovery
 
@@ -208,7 +215,8 @@ as on Windows.
 ## The app (M4)
 
 `EV Nova.app` is the launcher (`launcher/`, Tauri 2). It holds no game code: it gets EV Nova (the player's own
-folder, or Community Edition downloaded from the list in `launcher/mirror.json`, checked by SHA-256), identifies
+folder or zip, or Community Edition downloaded from the list in `launcher/mirror.json`, checked by SHA-256 and
+MD5; its first screen cites the source and both), identifies
 its `EV Nova.exe` against [meta/builds.json](meta/builds.json), translates it in process, and compiles the
 game module (`ev_game.dylib`, [runtime/xi_game.h](runtime/xi_game.h)) with the Mac's clang, or zig, which it
 downloads when there's no compiler. On this Mac that takes about 75 seconds. Then it plays: the game host

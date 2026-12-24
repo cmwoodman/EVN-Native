@@ -1,14 +1,17 @@
 {
   "format": 1,
-  "updated": "2026-12-01",
+  "updated": "2026-12-24",
   "files": [
     {
       "id": "ev-nova-ce",
       "name": "EV Nova Community Edition",
       "kind": "game",
+      "version": "r4",
       "file": "EV_Nova_Community_Edition.zip",
       "size": 87952636,
       "sha256": "cc6a126de619a12c5ecbdc0ff482e66f7631901625eb6798579ac6704f4871fe",
+      "md5": "c854b39bb91c32b7126b97f408a07e4b",
+      "modified": "Sun, 05 Apr 2026 03:34:34 GMT",
       "urls": [
         "https://download.escape-velocity.games/EV_Nova_Community_Edition.zip",
         "https://files.evedit.net/mirror/ev-nova-ce/cc6a126de619/EV_Nova_Community_Edition.zip"
@@ -21,6 +24,8 @@
       "file": "EV_Override_for_Nova.zip",
       "size": 9292633,
       "sha256": "3711e120e84b1227d0452b4f7d366839bd64afc887d64251701c5f5b704f035a",
+      "md5": "8fe4918a00dcdad49b40f61b04221d20",
+      "modified": "Sun, 05 Apr 2026 03:38:44 GMT",
       "urls": [
         "https://download.escape-velocity.games/EV_Override_for_Nova.zip",
         "https://files.evedit.net/mirror/ev-override-for-nova/3711e120e84b/EV_Override_for_Nova.zip"
@@ -33,6 +38,8 @@
       "file": "EV_Classic_for_Nova.zip",
       "size": 7599355,
       "sha256": "e827e2a0a5d0fab0481e31b1e9078add0da4df46235706b89e1511fe0b0c7d3d",
+      "md5": "4307c345aa08b05defceff7e752dbf0a",
+      "modified": "Sun, 05 Apr 2026 03:38:03 GMT",
       "urls": [
         "https://download.escape-velocity.games/EV_Classic_for_Nova.zip",
         "https://files.evedit.net/mirror/ev-classic-for-nova/e827e2a0a5d0/EV_Classic_for_Nova.zip"

@@ -12,8 +12,11 @@ older mirror.json still finds the file that list expects.
     mirror/ev-override-for-nova/3711e120e84b/EV_Override_for_Nova.zip
     mirror/ev-classic-for-nova/e827e2a0a5d0/EV_Classic_for_Nova.zip
 
-mirror.json lists them: each file's id, name, kind (game or tc), size, SHA-256, and its addresses in
-the order to try them (the original site first, then this mirror). It goes up to two places, so
+mirror.json lists them: each file's id, name, kind (game or tc), version (the game's), size, SHA-256,
+MD5, the date the original site gives it (modified), and its addresses in the order to try them (the
+original site first, then this mirror). The
+checksums are taken here: escape-velocity.games gives none. The launcher checks the SHA-256 and shows
+both, so a player can check a download of their own. It goes up to two places, so
 either host is enough:
 
     https://evedit.net/archive/mirror.json         (DreamHost, beside index.json)
@@ -58,6 +61,9 @@ REMOTE = 'evedit:evedit'  # rclone remote 'evedit', bucket 'evedit'
 SSH_HOST = 'evedit'
 SITE_DIR = 'evedit.net/archive'
 
+# The release of the game that meta/builds.json knows; the launcher names it when it says what to get
+VERSIONS = {'ev-nova-ce': 'r4'}
+
 # id, name, kind, local copy (from the repository root), address on the original site
 SOURCES = [
     ('ev-nova-ce', 'EV Nova Community Edition', 'game',
@@ -73,26 +79,39 @@ FRESH = 'Cache-Control: no-cache'
 AGENT = {'User-Agent': 'evn-native-mirror/1'}
 
 
-def sha256_of(stream):
-    h = hashlib.sha256()
+def digest_of(stream, kind):
+    h = hashlib.new(kind)
     for block in iter(lambda: stream.read(1 << 20), b''):
         h.update(block)
     return h.hexdigest()
 
 
-def primary_size(url):
-    """The size the original site gives, or None when it can't be reached."""
+def sha256_of(stream):
+    return digest_of(stream, 'sha256')
+
+
+def primary_head(url):
+    """The size and date the original site gives, or None when it can't be reached."""
     try:
         req = urllib.request.Request(url, method='HEAD', headers=AGENT)
         with urllib.request.urlopen(req, timeout=20) as r:
-            return int(r.headers['Content-Length'])
+            return int(r.headers['Content-Length']), r.headers.get('Last-Modified', '')
     except Exception as e:
         print('  (could not reach %s: %s; going by the local copy)' % (url, e))
         return None
 
 
+def known_dates():
+    """The dates in the last list written, by SHA-256: kept when the original site can't be reached."""
+    try:
+        with open(os.path.join(ROOT, 'launcher', 'mirror.json'), encoding='utf-8') as f:
+            return {e['sha256']: e.get('modified', '') for e in json.load(f)['files']}
+    except (OSError, ValueError, KeyError):
+        return {}
+
+
 def build(files_url):
-    entries, uploads = [], []
+    entries, uploads, dates = [], [], known_dates()
     for ident, name, kind, rel, primary in SOURCES:
         path = os.path.join(ROOT, rel)
         if not os.path.isfile(path):
@@ -100,12 +119,17 @@ def build(files_url):
         size = os.path.getsize(path)
         with open(path, 'rb') as f:
             digest = sha256_of(f)
-        online = primary_size(primary)
-        if online is not None and online != size:
-            sys.exit('%s is %d bytes here but %d on %s: download it again first.' % (rel, size, online, primary))
+            f.seek(0)
+            md5 = digest_of(f, 'md5')
+        online = primary_head(primary)
+        if online is not None and online[0] != size:
+            sys.exit('%s is %d bytes here but %d on %s: download it again first.' % (rel, size, online[0], primary))
+        modified = online[1] if online else dates.get(digest, '')
         key = 'mirror/%s/%s/%s' % (ident, digest[:12], os.path.basename(path))
-        entries.append({'id': ident, 'name': name, 'kind': kind, 'file': os.path.basename(path),
-                        'size': size, 'sha256': digest, 'urls': [primary, files_url + key]})
+        version = {'version': VERSIONS[ident]} if ident in VERSIONS else {}
+        entries.append({'id': ident, 'name': name, 'kind': kind, **version, 'file': os.path.basename(path),
+                        'size': size, 'sha256': digest, 'md5': md5, 'modified': modified,
+                        'urls': [primary, files_url + key]})
         uploads.append((path, key))
     return entries, uploads
 

@@ -7,7 +7,7 @@ and **Android**: no Wine, no emulator, no internet connection, no ads. One codeb
 
 | Piece | What it is | What we take from it |
 | --- | --- | --- |
-| **EV Nova Community Edition r4** ([andrews05/EV-Nova-CE](https://github.com/andrews05/EV-Nova-CE), andrews05 and FunkyFr3sh) | Patches to Windows EV Nova 1.0.10, built with petool. Registration removed, any resolution, UI scaling, GDI+ image scaling, map borders up to 1920×1080, particle cap 100,000, Wine fixes, unencrypted pilots, TC folders (`.nplay`), debug mode. | The program we translate is CE's `EV Nova.exe`, so every CE fix comes along. Its `sym.cpp` names 27 game functions, 33 globals and the 293 import slots, and `inc/nova.h` describes the drawing structures. These become labels for debugging; discovery doesn't need them. |
+| **EV Nova Community Edition r4** ([ev-community/EV-Nova-CE](https://github.com/ev-community/EV-Nova-CE), andrews05 and FunkyFr3sh) | Patches to Windows EV Nova 1.0.10, built with petool. Registration removed, any resolution, UI scaling, GDI+ image scaling, map borders up to 1920×1080, particle cap 100,000, Wine fixes, unencrypted pilots, TC folders (`.nplay`), debug mode. | The program we translate is CE's `EV Nova.exe`, so every CE fix comes along. Its `sym.cpp` names 27 game functions, 33 globals and the 293 import slots, and `inc/nova.h` describes the drawing structures. These become labels for debugging; discovery doesn't need them. |
 | **WineNova** (escape-velocity.games) | The Windows game inside Wine, for Macs. | Nothing. This project replaces it. |
 | **Our recompiler and runtime** (xivlegacy-launcher, ffxi-native, from xi-on-mac) | Ghidra discovery → per-build metadata → 32-bit x86 to C → a portable Win32 runtime. It runs FFXI and FFXIV 1.0 natively on macOS. | The recompiler (`crates/recomp`), the discovery scripts, and the runtime's kernel32, files, registry, threads, user32 and input pieces. xivlegacy-launcher is the template because it translates an `.exe`, as we need here. |
 
@@ -217,6 +217,16 @@ so getting a fresh copy and rebuilding it costs little.
    Edition (`download.escape-velocity.games/EV_Nova_Community_Edition.zip`, 88 MB). Either way,
    `EV Nova.exe` must match a SHA-256 in `meta/`. When the player has their own folder, its
    plug-ins and pilots are copied into the player's folders, never moved (see *Plug-ins and TCs*).
+   - **The screen says where it comes from** (the owner's ask, 2026-12-24): first that the Windows
+     version is the one to get, from escape-velocity.games, whichever computer this is; then the
+     file's address, version, SHA-256 and MD5 (`version`, `md5` and `modified` in mirror.json).
+     *Download it* and *I have the zip…* work out both checksums from the file itself, and *Make the
+     game* shows them beside the listed ones. The site publishes no checksums, so ours are the
+     reference; what the launcher can ask the site without downloading is the file's size and date,
+     and the screen says whether those still agree. A zip whose `EV Nova.exe` isn't a build in
+     `meta/` is refused before anything is replaced.
+   - **CE r5** came out on 2026-12-11 (GitHub gives its SHA-256, `ea4d3eb8ce78f950…`);
+     escape-velocity.games still has r4. The launcher needs a discovery run on r5 before it can use it.
    - **A mirror on our R2** (asked for 2026-12-01): CE's zip and the TCs (*EV Classic for Nova*,
      *EV Override for Nova*), byte for byte, at
      `files.evedit.net/mirror/<id>/<first 12 hex digits of the SHA-256>/<file name>`, so an address

@@ -35,6 +35,9 @@ struct Config {
     /// the edition last played
     #[serde(default)]
     edition: String,
+    /// the zip the game came in, with its checksums; none when it's a folder the player had
+    #[serde(default)]
+    got: Option<fetch::Got>,
 }
 
 fn config_path(app: &dyn Env) -> Result<PathBuf, String> {
@@ -112,8 +115,32 @@ struct GameInfo {
     error: String,
     name: String,
     label: String,
+    /// its EV Nova.exe's
+    sha256: String,
     /// downloaded by the launcher (else the player's own folder)
     downloaded: bool,
+}
+
+/// EV Nova Community Edition as the window cites it.
+#[derive(Serialize, Default)]
+struct Source {
+    page: String,
+    url: String,
+    name: String,
+    version: String,
+    file: String,
+    size: u64,
+    sha256: String,
+    md5: String,
+    modified: String,
+}
+
+impl Source {
+    fn of(mirror: &[fetch::MirrorFile]) -> Source {
+        let page = fetch::SOURCE_PAGE.to_string();
+        let Some(f) = mirror.iter().find(|f| f.kind == "game").cloned() else { return Source { page, ..Source::default() } };
+        Source { page, url: f.urls.into_iter().next().unwrap_or_default(), name: f.name, version: f.version, file: f.file, size: f.size, sha256: f.sha256, md5: f.md5, modified: f.modified }
+    }
 }
 
 #[derive(Serialize)]
@@ -127,8 +154,9 @@ struct State {
     made: bool,
     outdated: bool,
     compiler: setup::Compiler,
-    /// EV Nova Community Edition's download size, for the button
-    ce_size: u64,
+    /// where the game comes from: the page, the file's address, its version, size and checksums
+    source: Source,
+    got: Option<fetch::Got>,
     editions: Vec<editions::Edition>,
     edition: String,
     plugins: Vec<editions::Plugin>,
@@ -139,7 +167,7 @@ struct State {
 
 fn game_info(app: &AppHandle, cfg: &Config) -> GameInfo {
     let data = app.data_dir().unwrap_or_default();
-    let mut g = GameInfo { dir: cfg.game_dir.clone(), ok: false, error: String::new(), name: String::new(), label: String::new(),
+    let mut g = GameInfo { dir: cfg.game_dir.clone(), ok: false, error: String::new(), name: String::new(), label: String::new(), sha256: String::new(),
                            downloaded: !cfg.game_dir.is_empty() && Path::new(&cfg.game_dir).starts_with(data.join("game")) };
     if cfg.game_dir.is_empty() {
         return g;
@@ -149,6 +177,7 @@ fn game_info(app: &AppHandle, cfg: &Config) -> GameInfo {
             g.ok = true;
             g.name = b.name;
             g.label = b.label;
+            g.sha256 = b.sha256;
         }
         Err(e) => g.error = e,
     }
@@ -175,7 +204,8 @@ fn state(app: AppHandle, tasks: tauri::State<Tasks>) -> State {
         made,
         outdated,
         compiler: setup::compiler_status(&app),
-        ce_size: mirror.iter().find(|f| f.kind == "game").map(|f| f.size).unwrap_or(0),
+        source: Source::of(&mirror),
+        got: cfg.got.clone(),
         plugins: editions::plugins(&edition),
         editions,
         edition,
@@ -212,10 +242,11 @@ fn spawn_task(app: AppHandle, tasks: &Tasks, name: &str, f: impl FnOnce(&AppHand
 
 #[tauri::command]
 fn choose_folder(app: AppHandle, path: String) -> Result<String, String> {
-    let dir = setup::normalize_game_folder(Path::new(&path)).ok_or("That folder has no EV Nova.exe. Choose the EV Nova folder.")?;
+    let dir = setup::normalize_game_folder(Path::new(&path)).ok_or(setup::NO_EXE)?;
     let b = setup::identify(&app.engine_dir(), &dir)?;
     let mut cfg = load_config(&app);
     cfg.game_dir = dir.to_string_lossy().into_owned();
+    cfg.got = None;
     save_config(&app, &cfg)?;
     let n = editions::copy_own(&dir);
     Ok(if n > 0 {
@@ -233,19 +264,52 @@ fn download_game(app: AppHandle, tasks: tauri::State<Tasks>) -> Result<(), Strin
         let f = mirror.iter().find(|f| f.kind == "game").ok_or("The download list names no game.")?.clone();
         let data = app.data_dir()?;
         let zip = data.join("downloads").join(&f.file);
-        fetch::download(app, &building.cancelled, &f, &zip, "Downloading EV Nova…")?;
+        let got = fetch::download(app, &building.cancelled, &f, &zip, "Downloading EV Nova…")?;
         app.progress(0.96, "Unpacking…".into());
-        let into = data.join("game");
-        fetch::unzip(&zip, &into)?;
+        let (dir, b) = fetch::take_game(app, &zip)?;
         let _ = fs::remove_file(&zip);
-        let dir = setup::normalize_game_folder(&into).ok_or("The download has no EV Nova.exe in it.")?;
-        let b = setup::identify(&app.engine_dir(), &dir)?;
         let mut cfg = load_config(app);
         cfg.game_dir = dir.to_string_lossy().into_owned();
+        cfg.got = Some(got);
         save_config(app, &cfg)?;
         app.progress(1.0, "Downloaded".into());
         Ok(format!("{} downloaded.", b.name))
     })
+}
+
+/// The zip the player downloaded themselves: its checksums compared with the listed ones, which the
+/// window then shows, and unpacked. One that differs is still taken when its EV Nova.exe is a release the launcher
+/// knows (the same release zipped again elsewhere). The player's file stays where it is.
+#[tauri::command]
+fn choose_zip(app: AppHandle, tasks: tauri::State<Tasks>, path: String) -> Result<(), String> {
+    spawn_task(app, &tasks, "unpack", move |app, _| {
+        let zip = PathBuf::from(path);
+        app.progress(0.1, "Checking the file…".into());
+        let got = fetch::check(&zip, &fetch::list(app, &shipped_mirror(app)))?;
+        app.log(&format!("{}\nSHA-256 {}, MD5 {}: {}", zip.display(), got.sha256, got.md5,
+                         if got.listed { "as listed" } else { "not the listed file; going by its EV Nova.exe" }));
+        app.progress(0.4, "Unpacking…".into());
+        let (dir, b) = fetch::take_game(app, &zip)?;
+        let mut cfg = load_config(app);
+        cfg.game_dir = dir.to_string_lossy().into_owned();
+        cfg.got = Some(got);
+        save_config(app, &cfg)?;
+        app.progress(1.0, "Unpacked".into());
+        Ok(format!("{} found.", b.name))
+    })
+}
+
+/// Whether the site the game comes from has the listed file now (fetch::on_site).
+#[tauri::command(async)]
+fn check_source(app: AppHandle) -> String {
+    let mirror = fetch::list(&app, &shipped_mirror(&app));
+    mirror.iter().find(|f| f.kind == "game").map(fetch::on_site).unwrap_or("unknown").into()
+}
+
+/// Opens the page the game comes from, in the browser.
+#[tauri::command]
+fn open_source() -> Result<(), String> {
+    setup::open_on_desktop(fetch::SOURCE_PAGE)
 }
 
 #[tauri::command]
@@ -554,6 +618,9 @@ fn main() {
             state,
             choose_folder,
             download_game,
+            choose_zip,
+            open_source,
+            check_source,
             make_game,
             get_compiler,
             install_xcode_tools,

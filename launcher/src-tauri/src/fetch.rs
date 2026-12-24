@@ -3,13 +3,17 @@
 //! mirror on files.evedit.net), its size and SHA-256, checked whichever address answers. The launcher
 //! ships a copy of the list and refreshes it when it can.
 
-use crate::setup::{hex, Env};
+use crate::setup::{hex, identify, normalize_game_folder, Env, GameBuild, NO_EXE};
+use md5::Md5;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::fs;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+
+/// Where EV Nova Community Edition comes from, for the player to read about it or get it themselves.
+pub const SOURCE_PAGE: &str = "https://escape-velocity.games/";
 
 const LIST_URLS: &[&str] = &["https://evedit.net/archive/mirror.json", "https://files.evedit.net/mirror/mirror.json"];
 
@@ -18,25 +22,98 @@ pub struct MirrorFile {
     pub id: String,
     pub name: String,
     pub kind: String,
+    /// the game's release ("r4"); empty for a TC
+    #[serde(default)]
+    pub version: String,
     pub file: String,
     pub size: u64,
     pub sha256: String,
+    /// shown beside the SHA-256, for a player checking a download of their own
+    #[serde(default)]
+    pub md5: String,
+    /// the date the original site gives the file (its Last-Modified), to see whether it still has it
+    #[serde(default)]
+    pub modified: String,
     pub urls: Vec<String>,
 }
 
-/// The list: the newest one fetched (<data>/mirror.json), else the one the launcher shipped with.
+/// A file as it came: where from, and its checksums, worked out from its own bytes.
+#[derive(Serialize, Deserialize, Default, Clone, Debug)]
+pub struct Got {
+    /// the address it came from; empty for a file the player had
+    #[serde(default)]
+    pub from: String,
+    pub file: String,
+    pub sha256: String,
+    pub md5: String,
+    /// it's the list's file: both checksums are the same
+    #[serde(default)]
+    pub listed: bool,
+}
+
+/// The checksums of a file the player has, and whether it's one the list names.
+pub fn check(path: &Path, list: &[MirrorFile]) -> Result<Got, String> {
+    let bad = |e: std::io::Error| format!("{}: {e}", path.display());
+    let mut f = fs::File::open(path).map_err(bad)?;
+    let (mut sha, mut md5) = (Sha256::new(), Md5::new());
+    let mut buf = vec![0u8; 1 << 16];
+    loop {
+        let n = f.read(&mut buf).map_err(bad)?;
+        if n == 0 {
+            break;
+        }
+        sha.update(&buf[..n]);
+        md5.update(&buf[..n]);
+    }
+    let mut g = Got { file: path.file_name().unwrap_or_default().to_string_lossy().into_owned(), sha256: hex(&sha.finalize()), md5: hex(&md5.finalize()), ..Got::default() };
+    g.listed = list.iter().any(|f| f.sha256 == g.sha256 && f.md5 == g.md5);
+    Ok(g)
+}
+
+/// Whether the original site has the listed file now, going by the size and date it gives (it
+/// publishes no checksum, and only the whole file shows its own): "same", "different", or "unknown"
+/// when it can't be reached or doesn't say.
+pub fn on_site(f: &MirrorFile) -> &'static str {
+    let Some(url) = f.urls.first() else { return "unknown" };
+    let Ok(r) = ureq::head(url).timeout(std::time::Duration::from_secs(10)).call() else { return "unknown" };
+    same_file(f, r.header("Content-Length"), r.header("Last-Modified"))
+}
+
+fn same_file(f: &MirrorFile, size: Option<&str>, modified: Option<&str>) -> &'static str {
+    let Some(size) = size.and_then(|s| s.trim().parse::<u64>().ok()) else { return "unknown" };
+    if size != f.size {
+        return "different";
+    }
+    match modified {
+        Some(m) if !f.modified.is_empty() => if m.trim() == f.modified { "same" } else { "different" },
+        _ => "unknown",
+    }
+}
+
+fn read_list(p: &Path) -> Option<Vec<MirrorFile>> {
+    let v: serde_json::Value = serde_json::from_str(&fs::read_to_string(p).ok()?).ok()?;
+    serde_json::from_value(v["files"].clone()).ok()
+}
+
+/// The list: the newest one fetched (<data>/mirror.json), else the one the launcher shipped with. A
+/// fetched list from before versions and MD5s gets them from the shipped one, for the same bytes.
 pub fn list(app: &dyn Env, shipped: &Path) -> Vec<MirrorFile> {
-    let saved = app.data_dir().map(|d| d.join("mirror.json")).ok();
-    for p in saved.iter().chain(std::iter::once(&shipped.to_path_buf())) {
-        if let Ok(t) = fs::read_to_string(p) {
-            if let Ok(v) = serde_json::from_str::<serde_json::Value>(&t) {
-                if let Ok(files) = serde_json::from_value::<Vec<MirrorFile>>(v["files"].clone()) {
-                    return files;
-                }
+    let ours = read_list(shipped).unwrap_or_default();
+    let Some(mut files) = app.data_dir().ok().and_then(|d| read_list(&d.join("mirror.json"))) else { return ours };
+    for f in &mut files {
+        if let Some(o) = ours.iter().find(|o| o.sha256 == f.sha256) {
+            if f.version.is_empty() {
+                f.version = o.version.clone();
+            }
+            if f.md5.is_empty() {
+                f.md5 = o.md5.clone();
+            }
+            if f.modified.is_empty() {
+                f.modified = o.modified.clone();
             }
         }
     }
-    Vec::new()
+    files
 }
 
 /// Fetches the list again (quietly: the saved or shipped one stays when both addresses fail).
@@ -56,8 +133,8 @@ pub fn refresh(app: &dyn Env) {
 }
 
 /// Downloads one file of the list into dest (a file path), trying each address in turn; the bytes are
-/// kept only when their size and SHA-256 match.
-pub fn download(app: &dyn Env, cancel: &AtomicBool, f: &MirrorFile, dest: &Path, step: &str) -> Result<(), String> {
+/// kept only when their size, SHA-256 and MD5 match. Answers where they came from.
+pub fn download(app: &dyn Env, cancel: &AtomicBool, f: &MirrorFile, dest: &Path, step: &str) -> Result<Got, String> {
     if let Some(parent) = dest.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
@@ -75,7 +152,7 @@ pub fn download(app: &dyn Env, cancel: &AtomicBool, f: &MirrorFile, dest: &Path,
         };
         let mut reader = resp.into_reader();
         let mut out = fs::File::create(&part).map_err(|e| format!("{}: {e}", part.display()))?;
-        let mut h = Sha256::new();
+        let (mut h, mut m) = (Sha256::new(), Md5::new());
         let mut got: u64 = 0;
         let mut buf = vec![0u8; 1 << 16];
         let mut shown = std::time::Instant::now();
@@ -91,6 +168,7 @@ pub fn download(app: &dyn Env, cancel: &AtomicBool, f: &MirrorFile, dest: &Path,
                 break Ok(());
             }
             h.update(&buf[..n]);
+            m.update(&buf[..n]);
             if let Err(e) = out.write_all(&buf[..n]) {
                 break Err(format!("{}: {e}", part.display()));
             }
@@ -111,15 +189,16 @@ pub fn download(app: &dyn Env, cancel: &AtomicBool, f: &MirrorFile, dest: &Path,
             app.log(&last_err);
             continue;
         }
-        let sha = hex(&h.finalize());
-        if got != f.size || sha != f.sha256 {
+        let (sha, md5) = (hex(&h.finalize()), hex(&m.finalize()));
+        if got != f.size || sha != f.sha256 || (!f.md5.is_empty() && md5 != f.md5) {
             let _ = fs::remove_file(&part);
-            last_err = format!("{url}: not the expected file ({got} bytes, SHA-256 {sha})");
+            last_err = format!("{url}: not the expected file ({got} bytes, SHA-256 {sha}, MD5 {md5})");
             app.log(&last_err);
             continue;
         }
         fs::rename(&part, dest).map_err(|e| e.to_string())?;
-        return Ok(());
+        app.log(&format!("SHA-256 {sha}, MD5 {md5}: as listed"));
+        return Ok(Got { from: url.clone(), file: f.file.clone(), sha256: sha, md5, listed: true });
     }
     Err(format!("Couldn't download {}: {last_err}", f.name))
 }
@@ -151,4 +230,190 @@ pub fn unzip(zipfile: &Path, into: &Path) -> Result<(), String> {
         std::io::copy(&mut e, &mut out).map_err(|e| format!("{}: {e}", to.display()))?;
     }
     Ok(())
+}
+
+/// The game out of a zip: Community Edition's as downloaded, by the launcher or by the player. It's
+/// unpacked beside the game folder and its EV Nova.exe identified first, so a zip of something else
+/// leaves the game that's there alone. Answers the game's folder and which build it is.
+pub fn take_game(app: &dyn Env, zipfile: &Path) -> Result<(PathBuf, GameBuild), String> {
+    let data = app.data_dir()?;
+    let (new, into) = (data.join("game.new"), data.join("game"));
+    let found = unzip(zipfile, &new).and_then(|_| {
+        let dir = normalize_game_folder(&new).ok_or(NO_EXE)?;
+        identify(&app.engine_dir(), &dir)
+    });
+    let build = match found {
+        Ok(b) => b,
+        Err(e) => {
+            let _ = fs::remove_dir_all(&new);
+            return Err(e);
+        }
+    };
+    let _ = fs::remove_dir_all(&into);
+    fs::rename(&new, &into).map_err(|e| format!("{}: {e}", into.display()))?;
+    let dir = normalize_game_folder(&into).ok_or(NO_EXE)?;
+    Ok((dir, build))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Here(PathBuf);
+    impl Env for Here {
+        fn data_dir(&self) -> Result<PathBuf, String> {
+            Ok(self.0.clone())
+        }
+        fn engine_dir(&self) -> PathBuf {
+            crate::setup::repo_engine()
+        }
+        fn progress(&self, _: f64, _: String) {}
+        fn log(&self, _: &str) {}
+    }
+
+    /// A new, empty data folder for one test.
+    fn here(name: &str) -> Here {
+        let d = std::env::temp_dir().join(format!("ev-nova-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&d);
+        fs::create_dir_all(&d).unwrap();
+        Here(d)
+    }
+
+    fn shipped() -> PathBuf {
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../mirror.json")
+    }
+
+    fn zip_with(path: &Path, name: &str, bytes: &[u8]) {
+        let mut z = zip::ZipWriter::new(fs::File::create(path).unwrap());
+        z.start_file(name, zip::write::SimpleFileOptions::default()).unwrap();
+        z.write_all(bytes).unwrap();
+        z.finish().unwrap();
+    }
+
+    #[test]
+    fn the_shipped_list_cites_the_game() {
+        let app = here("cites");
+        let files = list(&app, &shipped());
+        let g = files.iter().find(|f| f.kind == "game").unwrap();
+        assert!(g.urls[0].starts_with("https://download.escape-velocity.games/"), "{}", g.urls[0]);
+        assert_eq!(g.version, "r4");
+        for f in &files {
+            assert_eq!((f.sha256.len(), f.md5.len()), (64, 32), "{}", f.name);
+        }
+        let _ = fs::remove_dir_all(&app.0);
+    }
+
+    /// The list on evedit.net from before MD5s doesn't take them off the screen, but another file's
+    /// checksum is never shown for the listed one.
+    #[test]
+    fn an_older_list_gets_its_md5_from_the_shipped_one() {
+        let app = here("older");
+        let ours = list(&app, &shipped());
+        let mut old: serde_json::Value = serde_json::from_str(&fs::read_to_string(shipped()).unwrap()).unwrap();
+        for f in old["files"].as_array_mut().unwrap() {
+            f.as_object_mut().unwrap().remove("md5");
+            f.as_object_mut().unwrap().remove("version");
+        }
+        old["files"][1]["sha256"] = serde_json::json!("0".repeat(64));
+        fs::write(app.0.join("mirror.json"), old.to_string()).unwrap();
+        let got = list(&app, &shipped());
+        assert_eq!((&got[0].md5, &got[0].version), (&ours[0].md5, &ours[0].version));
+        assert_eq!(got[1].md5, "");
+        let _ = fs::remove_dir_all(&app.0);
+    }
+
+    #[test]
+    fn a_zip_of_something_else_leaves_the_game() {
+        let app = here("other");
+        fs::create_dir_all(app.0.join("game/EV Nova")).unwrap();
+        fs::write(app.0.join("game/EV Nova/EV Nova.exe"), b"the game").unwrap();
+        let z = app.0.join("some.zip");
+        zip_with(&z, "EV Nova/EV Nova.exe", b"another release");
+        assert!(take_game(&app, &z).unwrap_err().contains("r4"));
+        zip_with(&z, "WineNova.app/readme.txt", b"the Mac version");
+        assert!(take_game(&app, &z).unwrap_err().contains("Windows"));
+        assert_eq!(fs::read(app.0.join("game/EV Nova/EV Nova.exe")).unwrap(), b"the game");
+        assert!(!app.0.join("game.new").exists());
+        let _ = fs::remove_dir_all(&app.0);
+    }
+
+    #[test]
+    fn checksums_are_the_files_own() {
+        let app = here("sums");
+        let p = app.0.join("abc.zip");
+        fs::write(&p, b"abc").unwrap();
+        let g = check(&p, &list(&app, &shipped())).unwrap();
+        assert_eq!(g.md5, "900150983cd24fb0d6963f7d28e17f72");
+        assert_eq!(g.sha256, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+        assert!(!g.listed);
+        let _ = fs::remove_dir_all(&app.0);
+    }
+
+    /// Answers one request per body, over HTTP on this computer.
+    fn serve(bodies: Vec<&'static [u8]>) -> String {
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let at = format!("http://{}", l.local_addr().unwrap());
+        std::thread::spawn(move || {
+            for b in bodies {
+                let (mut s, _) = l.accept().unwrap();
+                let _ = s.read(&mut [0u8; 2048]);
+                let _ = write!(s, "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", b.len());
+                let _ = s.write_all(b);
+            }
+        });
+        at
+    }
+
+    /// A file of the right size with other bytes is refused, by either checksum, and the next address
+    /// tried; the answer names the one the file came from.
+    #[test]
+    fn a_changed_download_is_refused() {
+        let app = here("changed");
+        let at = serve(vec![b"abd", b"abc", b"abc"]);
+        let mut f = MirrorFile {
+            id: String::new(), name: "abc".into(), kind: "game".into(), version: String::new(), file: "abc.zip".into(), size: 3,
+            sha256: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad".into(),
+            md5: "900150983cd24fb0d6963f7d28e17f72".into(), modified: String::new(),
+            urls: vec![format!("{at}/one"), format!("{at}/two")],
+        };
+        let (go, dest) = (AtomicBool::new(false), app.0.join("abc.zip"));
+        let g = download(&app, &go, &f, &dest, "").unwrap();
+        assert_eq!((g.from, g.md5, g.listed), (format!("{at}/two"), f.md5.clone(), true));
+        assert_eq!(fs::read(&dest).unwrap(), b"abc");
+        fs::remove_file(&dest).unwrap();
+        (f.md5, f.urls) = ("0".repeat(32), vec![format!("{at}/three")]);
+        assert!(download(&app, &go, &f, &dest, "").unwrap_err().contains("not the expected file"));
+        assert!(!dest.exists());
+        let _ = fs::remove_dir_all(&app.0);
+    }
+
+    #[test]
+    fn a_new_file_on_the_site_is_noticed() {
+        let app = here("site");
+        let f = list(&app, &shipped()).remove(0);
+        let (size, date) = (f.size.to_string(), f.modified.clone());
+        assert_eq!(same_file(&f, Some(&size), Some(&date)), "same");
+        assert_eq!(same_file(&f, Some("87980928"), Some(&date)), "different");
+        assert_eq!(same_file(&f, Some(&size), Some("Fri, 11 Dec 2026 01:55:50 GMT")), "different");
+        assert_eq!(same_file(&f, None, Some(&date)), "unknown");
+        assert_eq!(same_file(&f, Some(&size), None), "unknown");
+        let _ = fs::remove_dir_all(&app.0);
+    }
+
+    /// Community Edition's own zip, where there's a copy (inputs/ isn't in git).
+    #[test]
+    fn takes_community_edition() {
+        let z = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../inputs/ce-full/EV_Nova_Community_Edition.zip");
+        if !z.is_file() {
+            return;
+        }
+        let app = here("ce");
+        let files = list(&app, &shipped());
+        let g = check(&z, &files).unwrap();
+        assert_eq!((&g.sha256, &g.md5, g.listed), (&files[0].sha256, &files[0].md5, true));
+        let (dir, b) = take_game(&app, &z).unwrap();
+        assert_eq!(b.label, "ce-r4");
+        assert!(dir.join("Nova Files").is_dir(), "{}", dir.display());
+        let _ = fs::remove_dir_all(&app.0);
+    }
 }
