@@ -350,7 +350,8 @@ mod tests {
         fs::write(app.0.join("game/EV Nova/EV Nova.exe"), b"the game").unwrap();
         let z = app.0.join("some.zip");
         zip_with(&z, "EV Nova/EV Nova.exe", b"another release");
-        assert!(take_game(&app, &z).unwrap_err().contains("r4"));
+        let said = take_game(&app, &z).unwrap_err();
+        assert!(said.contains("r4") && said.contains("r5"), "{said}");
         zip_with(&z, "WineNova.app/readme.txt", b"the Mac version");
         assert!(take_game(&app, &z).unwrap_err().contains("Windows"));
         assert_eq!(fs::read(app.0.join("game/EV Nova/EV Nova.exe")).unwrap(), b"the game");
@@ -435,6 +436,25 @@ mod tests {
         let (dir, b) = take_game(&app, &z).unwrap();
         assert_eq!(b.label, "ce-r4");
         assert!(dir.join("Nova Files").is_dir(), "{}", dir.display());
+        let _ = fs::remove_dir_all(&app.0);
+    }
+
+    /// r5's zip, from its GitHub release: the list doesn't name it (escape-velocity.games has r4), so
+    /// the player brings it, and it takes r4's place.
+    #[test]
+    fn takes_community_edition_r5() {
+        let z = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../inputs/ce-r5/EV_Nova_Community_Edition.zip");
+        if !z.is_file() {
+            return;
+        }
+        let app = here("ce5");
+        fs::create_dir_all(app.0.join("game/EV Nova")).unwrap();
+        fs::write(app.0.join("game/EV Nova/EV Nova.exe"), b"r4").unwrap();
+        assert!(!check(&z, &list(&app, &shipped())).unwrap().listed);
+        let (dir, b) = take_game(&app, &z).unwrap();
+        assert_eq!(b.label, "ce-r5");
+        assert!(dir.starts_with(fs::canonicalize(app.0.join("game")).unwrap()), "{}", dir.display());
+        assert!(!app.0.join("game.new").exists());
         let _ = fs::remove_dir_all(&app.0);
     }
 }

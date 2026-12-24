@@ -1,0 +1,35 @@
+# M3 check: a movie in the shipyard. The test plug-in gives every ship one of Nova's own movies (none
+# of Nova's ships has one) and starts a new pilot in Sol, with Earth alone; the script lands there and
+# opens the shipyard. Community Edition r5 plays the movie in its box once a ship is chosen; r4 crashes
+# there: its own bug, which r5 fixed. At a 1024 x 768 screen, from a folder with r5's game in it:
+#
+#   python3 tools/traffic_plugin.py --system Sol --stellars Earth --ship-movie "Race 1.mov" \
+#     --count 1 --home generated/home-shipyard
+#   EVN_SEED=1 EVN_HOME=<generated/home-shipyard> EVN_SCREEN=1024x768 EVN_WINDOWED=1 EVN_NOAUDIO=1 \
+#     EVN_INPUT=<tests/m3-shipyard.txt> <build/boot> "EV Nova"
+1000 click 512 384
+16000 shot sy0-menu.png
++100 click 392 438            # New Pilot
++2500 type Test Pilot
++400 key Tab
++300 type Tester
++300 shot sy0-pilot.png
++100 click 622 469            # OK
++3000 click 622 429           # the ship's name: OK
++3000 click 622 438           # Enter Ship
++3000 click 512 384           # the intro's pages
++3000 click 512 384
++3000 click 512 384
++4000 key l                   # landing clearance
++1500 shot sy1-space.png
++200 key a 6000               # approach it
++6200 key l                   # land
++9000 shot sy2-landed.png
++200 click 746 469            # Shipyard
++3000 shot sy3-shipyard.png   # no ship chosen yet
++1000 shot sy4-later.png
++200 click 330 300            # the Lightning: its movie plays
++2000 shot sy5-other.png
++1000 shot sy6-later.png
++3000 shot sy7-end.png        # past the movie's 4.5 s
++200 quit

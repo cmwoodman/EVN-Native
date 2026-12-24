@@ -235,7 +235,11 @@ so getting a fresh copy and rebuilding it costs little.
      archive's list isn't signed, so a plug-in's checksum is evedit.net's word; signing it needs a
      key of the owner's, kept off the server.
    - **CE r5** came out on 2026-12-11 (GitHub gives its SHA-256, `ea4d3eb8ce78f950…`);
-     escape-velocity.games still has r4. The launcher needs a discovery run on r5 before it can use it.
+     escape-velocity.games still has r4, so `mirror.json` lists r4. The launcher takes either (r5's
+     discovery run: 2026-12-24); a player brings r5's folder or zip with *I have the zip…*. r5 asks for
+     its 2 GB of data memory in one block, above the 2 GB line. In r4 a ship with its own shipyard movie
+     (`MovieFile` in its shïp, which only plug-ins set) crashes the game in the shipyard: CE's own bug,
+     fixed in r5.
    - **A mirror on our R2** (asked for 2026-12-01): CE's zip and the TCs (*EV Classic for Nova*,
      *EV Override for Nova*), byte for byte, at
      `files.evedit.net/mirror/<id>/<first 12 hex digits of the SHA-256>/<file name>`, so an address
@@ -850,6 +854,7 @@ These are in `/Volumes/LargeApps/EV_2026/inputs/` and are never committed.
 | File | SHA-256 | Notes |
 | --- | --- | --- |
 | `EV Nova.exe` (CE r4, from `EV_Nova_Community_Edition.zip`) | `4fd5d9b4b98a0ea8ae479a582e0c353f30d75cb86816d1435cedaf591ceaef32` | 1,971,712 bytes. Original code: `.text` `0x401000`–`0x56A1CB`. CE's code: `.p_text` at `0x871000` (`0x1A0E0` bytes). |
+| `EV Nova.exe` (CE r5, from `ce-r5/EV_Nova_Community_Edition.zip`) | `49fef6fc32e64436a3000341f7c0779397cc3312591c04fc736435fb0fbcaaee` | 2,044,928 bytes. The original code and data are where r4 has them; CE's `.p_text` is `0x22E40` bytes. |
 | `EV_Nova.dat` (original 1.0.10, in the CE repo) | `43e8db386caa0fd32d48e8b5a45b81c894063870a0b52e95ef89a1c6471a248c` | 1,703,968 bytes. Reference only. |
 | `Nova Files/` | (data) | 152 MB: 22 `.rez` files, `Nova Music.mp3`, `Race 1–4.mov` |
 

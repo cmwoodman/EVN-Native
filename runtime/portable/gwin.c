@@ -51,6 +51,12 @@ int gwin_init(void)
         g_used[g] = 1;
     for (uint32_t g = HIGH_RESERVED / GRANULE; g < GRANULES; ++g)
         g_used[g] = 1;
+    /* The last 128 KB below 2 GB are taken, as on Windows (its shared data page and the no-man's-land
+     * above it), so no block spans the line. CE r5 asks for 2,040 MB at once (r4: 1 GB): the only
+     * place it fits is above the line, here as there, and the game's comparisons of two pointers
+     * into it come out the same whether they're signed or not. */
+    for (uint32_t g = 0x7FFE0000u / GRANULE; g < 0x80000000u / GRANULE; ++g)
+        g_used[g] = 1;
     return 1;
 }
 

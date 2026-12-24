@@ -159,8 +159,8 @@ pub fn identify(engine: &Path, game: &Path) -> Result<GameBuild, String> {
             });
         }
     }
-    Err("This EV Nova.exe isn't a release the launcher can use yet. It needs EV Nova Community Edition r4, \
-         the one on escape-velocity.games; a launcher update adds newer ones."
+    Err("This EV Nova.exe isn't a release the launcher can use yet. It needs EV Nova Community Edition r4 \
+         (the one on escape-velocity.games) or r5; a launcher update adds newer ones."
         .into())
 }
 
