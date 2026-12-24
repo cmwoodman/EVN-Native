@@ -1,7 +1,7 @@
 # EV Nova, native everywhere: the plan
 
-Escape Velocity Nova running as a native program on **macOS**, **Windows**, **Linux**, **iOS/iPadOS**
-and **Android**: no Wine, no emulator, no internet connection, no ads. One codebase for all five.
+Escape Velocity Nova running as a native program on **macOS**, **Windows** and **Linux**: no Wine, no
+emulator, no internet connection, no ads. One codebase for all three.
 
 ## What already exists
 
@@ -28,13 +28,13 @@ EV Nova.exe (CE r4)                                   a native program per platf
       platform layer: SDL3 (window, GPU, audio, input) ─┘
 ```
 
-- The translation is done ahead of time, and the device runs ordinary compiled C. There's no JIT,
-  which is what makes iOS possible, and no x86 emulation at run time.
+- The translation is done ahead of time, and the device runs ordinary compiled C. There's no JIT
+  and no x86 emulation at run time.
 - EV Nova is a 2D game. It draws each frame in memory (DirectDraw surfaces, plus GDI onto DIB
   sections), and the GPU only shows and scales that frame. So one renderer is enough: SDL3's GPU
-  API, which runs on Metal (Apple), Direct3D 12 or Vulkan (Windows), Vulkan (Linux, Android). FFXI
+  API, which runs on Metal (Apple), Direct3D 12 or Vulkan (Windows), Vulkan (Linux). FFXI
   needed a translated 3D pipeline for each back end. Nova doesn't.
-- SDL3 already runs on all five platforms and is installed here (3.4.16). The FFXI runtime uses it
+- SDL3 already runs on all three platforms and is installed here (3.4.16). The FFXI runtime uses it
   for audio and input.
 
 ## What the runtime has to provide
@@ -51,8 +51,8 @@ name while it runs:
 | Windows and messages | user32 (87): window, message loop, cursor, hooks, timers, `DialogBoxIndirectParamA` | user32 on SDL3 | reused, with dialogs added |
 | Sound | winmm `waveOut*` (11), DirectSound loaded by name | SDL3 audio | partly reused |
 | Keys and mouse | DirectInput loaded by name, `GetKeyState`/`GetAsyncKeyState` | dinput and input on SDL3 | reused |
-| Music and movies | QuickTime for Windows (`QuickTime.qts`, loaded by name): `Nova Music.mp3` (7.8 min) and `Race 1–4.mov` (MPEG-4 Video, 768×384, about 4.5 s each, the bar's Gamble) | music: dr_mp3 on every platform. Movies: the platform's decoder (AVFoundation, Media Foundation, MediaCodec, libavcodec). macOS decodes both (AudioToolbox, AVFoundation). | new |
-| Open pilot | comdlg32 `GetOpenFileNameA` | SDL3 file dialog on desktop; the document picker on mobile | new, small |
+| Music and movies | QuickTime for Windows (`QuickTime.qts`, loaded by name): `Nova Music.mp3` (7.8 min) and `Race 1–4.mov` (MPEG-4 Video, 768×384, about 4.5 s each, the bar's Gamble) | music: dr_mp3 on every platform. Movies: the platform's decoder (AVFoundation, Media Foundation, libavcodec). macOS decodes both (AudioToolbox, AVFoundation). | new |
+| Open pilot | comdlg32 `GetOpenFileNameA` | SDL3 file dialog | new, small |
 | Network | wsock32 (19, by ordinal) | always off | stubbed |
 | Still to check | RichEdit (`RICHED20.DLL`), `MSIMG32.DLL`, `opengl32`, `iconv.dll` | find what calls them during discovery; most are likely unused | to check |
 
@@ -180,25 +180,11 @@ name while it runs:
   a zip (in another case) play and their temporary copies are removed, and with no GStreamer
   there's one line in the log and no crash. dr_mp3 isn't needed after all.
 
-### 5. iOS/iPadOS and Android (planned now, built once desktop is playable)
+### 5. Phones and tablets: set aside
 
-**Offline by construction:**
-
-- No network code is linked.
-- The Android manifest has no `INTERNET` permission, so being offline can be checked, not just
-  promised.
-- iOS privacy label: "Data Not Collected".
-- No ads, analytics, accounts or in-app purchases.
-
-| Topic | Plan |
-| --- | --- |
-| Code | The same translated C, runtime and SDL3 layer. Phones have no compiler, so mobile builds ship prebuilt (see *Rights*). |
-| Memory | The runtime reserves a 32-bit guest address window. On phones we shrink it to what Nova actually uses (the program image ends near `0x00BF0000`, plus the heap), measured on desktop first. |
-| Screen | Nova's dialogs are sized for a mouse and 640×480 or more. iPad first, since it fits as is. Phones get CE's UI scaling plus zoomable dialogs. |
-| Controls | Touch: steering stick or tap-to-turn, plus thrust, fire, secondary, target, land, jump and map buttons, all movable. In dialogs, a tap is a click and a long press shows info. The on-screen keyboard is used for names. Full gamepad support (MFi, Xbox, PlayStation), and hardware keyboards on iPad. |
-| Data | The game files are bundled in the app (about 150 MB). Plug-ins and TCs come in through Files (iOS document picker, Android Storage Access Framework). Pilots live in app storage and show in Files for backup. |
-| Life cycle | Pause when sent to the background, and save safely if the OS ends the app. |
-| Stores | Apple and Google both require rights to all content (see *Rights*). Outside the stores: TestFlight or sideloading on iOS, a direct APK on Android. |
+The owner's call, 2026-12-24: EVN-Native is for computers for now. Players who ask about phones or tablets are
+pointed to [Hyperwake](https://classictwistgames.com/#hyperwake), the owner's own original game in EV's spirit,
+which is coming to mobile. The earlier plan is in this file's history (commit 91c4093).
 
 ## The launcher (desktop: macOS, Windows, Linux)
 
@@ -276,7 +262,7 @@ so getting a fresh copy and rebuilding it costs little.
   data files replace old ones only after the player agrees.
 
 **Offline:** after the first run, playing needs no connection. Update checks are a setting and
-can be turned off. Mobile builds have no launcher (see *5. iOS/iPadOS and Android*).
+can be turned off.
 
 ## Plug-ins and TCs: pick your edition, each with its own folders
 
@@ -471,7 +457,7 @@ headers, nothing unpacked):
 batch tool and the launcher. StuffIt (classic, 5, self-extracting and StuffIt X) and Compact Pro
 need real decompressors. The batch tool runs The Unarchiver's command-line `unar` (LGPL, from
 Homebrew) as a separate program on our machine. The archive is converted ahead of time, so the
-launcher never needs `unar`, our code stays MIT, and phones get the same files as desktops.
+launcher never needs `unar`, and our code stays MIT.
 
 **The logical pointer: mounts.** The game always sees one Windows layout, a folder with
 `Nova Files`, `Nova Plug-ins` and `Pilots`. The runtime's file layer (`vfs`) maps each part to the
@@ -541,11 +527,6 @@ Updates.
   inside a path until then (it listed them but couldn't open them): fixed in `vfile.c`.
 - What the game writes and where: preferences, pilots, `EVNova.ini`, the registry (CE registers
   `.nplay` under `Software\Classes`).
-
-**Mobile:** the same folders, inside the app's own Documents folder, which the Files app shows.
-Plug-ins come in through the Files app or the share sheet, and the same converter runs in the app.
-Tauri 2 also builds for iOS and Android, so one launcher UI could serve every platform. On phones
-it would skip the build step and run the prebuilt game.
 
 ## Plug-in files, documented, and EV Edit
 
@@ -824,16 +805,16 @@ Set aside by the owner for now (2026-12-01): the launcher uses CE as it is and b
 loader for it on the player's machine; it doesn't change or ship CE.
 
 - **EV Nova's own rights.** Nova was developed by ATMOS and published by Ambrosia. Get the permission
-  in writing, and make sure it covers Nova's code and data and its release as apps (desktop
-  downloads, App Store, Play Store).
+  in writing, and make sure it covers Nova's code and data and its release as desktop
+  downloads.
 - **CE's patches.** The CE repository has no license file, so andrews05 and FunkyFr3sh own their
   code. We translate CE's exe, so their code becomes part of our build. Ask them first. They also
   know this binary better than anyone, so working with them helps.
 - **How we release (decided for desktop):**
   - (a) **Built on the player's machine**, by the launcher, from a copy of CE it downloads or
     finds. Our releases hold no game code. This is the desktop plan (see *The launcher*).
-  - (b) **Prebuilt apps with the game bundled.** This is the only way on mobile, since phones have
-    no compiler. It needs both permissions above.
+  - (b) **Prebuilt apps with the game bundled.** Not planned: it needs both permissions
+    above.
 - **Either way:** no game bytes and no generated C in git. Only addresses, keyed by the exe's SHA-256,
   go in `meta/`. So the source repository can be public whichever way we release.
 
@@ -844,7 +825,7 @@ crates/recomp/   the recompiler (from xivlegacy-launcher)
 discovery/       Ghidra post-scripts and verdicts.py
 meta/            builds.json and EV_Nova.<build>.meta.json (addresses only)
 runtime/         guest memory and x87; portable Win32; new ddraw, gdi, gdiplus, quicktime, winmm
-platform/        app shells: macos, windows, linux, ios, android (SDL3)
+platform/        app shells: macos, windows, linux (SDL3)
 tools/           discover.py, build.py, packaging and signing
 tests/           translation tests, boot test, GDI pixel tests
 docs/            this plan, discovery notes
@@ -1564,7 +1545,6 @@ Not yet, against the M4 row:
   OK from Matt Burch for EVN-Native would settle the art's rights.
 - `.evo` is also the HD DVD video extension. Keep it (recommended; the clash only affects
   double-clicking), or pick another.
-- One launcher UI for desktop and mobile (Tauri 2), or a separate mobile shell.
 - Captain Hector (see *Captain Hector, retired*):
   - Decided (2026-12-01): the two TCs were downloaded for their credits.
   - How often she comes: proposed 1 in 40 system entries, with a setting to turn her off.
@@ -1582,8 +1562,7 @@ Not yet, against the M4 row:
   minimum macOS 11; notarized with the owner's Developer ID (the owner's go-ahead, 2026-12-01). To
   decide: the updater's signing key. The icon (original, `launcher/icon.swift`): "EV" over "NOVA" in
   silver, with "NATIVE" small on the planet, at the owner's word (2026-12-01).
-- Mobile releases (b): wait until permission is in writing. Desktop is decided: the launcher builds
-  the game on the player's machine (a).
+- Releases are decided: the launcher builds the game on the player's machine (a).
 - Who to contact:
   - andrews05 and FunkyFr3sh, about building on CE
   - andrews05, Michael Hewitt and Brian Norwood, about SpacePort and the plug-in converters

@@ -1,11 +1,15 @@
 # EVN-Native
 
-Escape Velocity Nova as a native program on macOS and Windows, then Linux, iOS and Android, with no Wine, no
+Escape Velocity Nova as a native program on macOS and Windows, with Linux as a preview: no Wine, no
 emulator and no internet connection. The Windows game, EV Nova Community Edition, is statically recompiled from 32-bit
 x86 to C. It runs on a portable stand-in for the Windows APIs it calls.
 
 The plan, platform by platform, is in [docs/PLAN.md](docs/PLAN.md). That file also records where each milestone
 stands and what's next.
+
+**Want to play on a phone or tablet?** EVN-Native is for computers. Keep an eye on
+**[Hyperwake](https://classictwistgames.com/#hyperwake)**, a new, original space trading and combat game in the spirit
+of Escape Velocity, which is coming to mobile.
 
 ## Status
 
