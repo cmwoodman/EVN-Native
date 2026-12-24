@@ -1,6 +1,6 @@
 # EVN-Native
 
-Escape Velocity Nova as a native program on macOS first, then Windows, Linux, iOS and Android, with no Wine, no
+Escape Velocity Nova as a native program on macOS and Windows, then Linux, iOS and Android, with no Wine, no
 emulator and no internet connection. The Windows game, EV Nova Community Edition, is statically recompiled from 32-bit
 x86 to C. It runs on a portable stand-in for the Windows APIs it calls.
 
@@ -14,23 +14,24 @@ stands and what's next.
 | M0 Discovery: metadata for CE r4 with clean gates; the whole exe translates and compiles | done |
 | M1 Boot: the translated game runs with no window and reaches the main menu, saved as PNG frames | done |
 | M2 First frame in a window, with mouse and keyboard: a new pilot, then into space, flying | done |
-| M3 Playable: flying, landing, missions, sound, music, movies, pilots, TCs | done on macOS (opening a Mac pilot moved to M5) |
-| M4 `EV Nova.app`: the launcher that downloads CE and builds the game on the player's Mac; signed and notarized | now: built and notarized; updates next |
+| M3 Playable: flying, landing, missions, sound, music, movies, pilots, TCs | done on macOS and Windows (opening a Mac pilot moved to M5) |
+| M4 The launcher, which downloads CE and builds the game on the player's computer | now: out for macOS (signed and notarized) and Windows, with Linux as a preview; updates next |
 | M5 Plug-ins: the Ambrosia add-on archive converted to `.evn`, `.evo` and `.ev` files and posted; the launcher browses and downloads it | now: Nova's archive converted; EV and EV Override plug-ins being ported for their TCs |
 
 Later: a documented plug-in format, and **EV Edit** ([evedit.net](https://evedit.net)), a plug-in editor for
 Windows, macOS and Linux. See *Plug-in files, documented, and EV Edit* in the plan.
 
-What runs today, on macOS:
+What runs today, on macOS and Windows:
 - The whole of `EV Nova.exe` (CE r4 or r5), translated to C. None of its x86 code is run.
 - Stand-ins for the Windows APIs it calls, written for this project:
   - kernel32, user32, the registry and files
   - GDI and DirectDraw, in software
   - DirectSound and waveOut sound, over SDL3
-  - the parts of GDI+ and QuickTime that it calls (music through AudioToolbox, movies through AVFoundation)
+  - the parts of GDI+ and QuickTime that it calls (music through AudioToolbox and
+    movies through AVFoundation; on Windows, both through Media Foundation)
 - The game in a window or full screen, with the mouse and keyboard: flying, fighting, landing, trading,
   missions, the bar's race movies, sound and music; EV Override and EV Classic for Nova as editions.
-- `EV Nova.app` (M4): the launcher, which gets the game, makes it on the player's Mac and plays it.
+- The launcher (M4), which gets the game, makes it on the player's computer and plays it.
 
 ## How it works
 

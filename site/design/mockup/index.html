@@ -198,7 +198,7 @@
     <div class="port-text">
       <p class="kicker">EVN-Native · open source · MIT</p>
       <h1>EV Nova, native everywhere.</h1>
-      <p class="lede">EVN-Native recompiles EV Nova Community Edition from x86 to C, so the game runs as a native program: on macOS first, then Windows, Linux, iOS and Android. No Wine, no emulator, no internet connection.</p>
+      <p class="lede">EVN-Native recompiles EV Nova Community Edition from x86 to C, so the game runs as a native program: on macOS and Windows, then Linux, iOS and Android. No Wine, no emulator, no internet connection.</p>
       <p class="dim" style="margin:0">The launcher gets the game, builds it on your machine and keeps it up to date. Plug-ins and TCs come from the archive below, already converted.</p>
       <div class="facts"><span class="chip">Status: plays in a window</span><span class="chip">Next: movies, Mac pilots, music</span></div>
     </div>
@@ -230,8 +230,8 @@
         <a class="btn block" data-file="-mac.zip" href="https://github.com/tagban/EVN-Native/releases/latest">Download for macOS <span class="sub">.zip</span></a>
       </div>
       <div class="plat" data-os="windows">
-        <h3>Windows <span class="chip preview">Preview</span></h3>
-        <p>Not yet run on a real Windows PC. It builds the game on your computer, and the first time it downloads its own compiler (zig).</p>
+        <h3>Windows <span class="chip">64-bit</span></h3>
+        <p>Windows 10 or 11. The launcher downloads EV Nova Community Edition (88 MB) and builds the game on your computer. The first time, it also downloads its own compiler (zig).</p>
         <a class="btn block" data-file="-windows-setup.exe" href="https://github.com/tagban/EVN-Native/releases/latest">Download for Windows <span class="sub">installer</span></a>
         <p class="fine">The installer isn’t code-signed yet, so Windows says “Windows protected your PC”. Choose More info, then Run anyway.</p>
       </div>
@@ -285,6 +285,7 @@
   <div class="frame" id="news"><div class="in">
     <div class="plate"><span class="led"></span><h2>News</h2><a class="dim" href="#" style="font-size:12px">All news</a></div>
     <ul class="news">
+      <li><time datetime="2026-12-24">2026-12-24</time><h3>Windows is out of preview</h3><p>Version 0.1.2 makes the game and plays it on a real Windows PC, with plug-ins and all three editions: EV Nova, EV Override and EV Classic. Linux is still a preview. <a href="#download">Get the launcher</a>.</p></li>
       <li><time datetime="2026-12-01">2026-12-01</time><h3>Windows and Linux, as previews</h3><p>Version 0.1.1 adds <a href="#download">a Windows installer, and a Linux AppImage and .deb</a>, beside the macOS app. They’re previews: neither has run on a real Windows or Linux machine yet. Like the Mac app, they build the game on your computer. And the game now loads the archive’s <span class="mono">.evn</span>, <span class="mono">.evo</span> and <span class="mono">.ev</span> files as they download.</p></li>
       <li><time datetime="2026-12-01">2026-12-01</time><h3>The macOS launcher, v0.1.0</h3><p>The first release is <a href="https://github.com/tagban/EVN-Native/releases/latest">on GitHub</a>: one app for Apple silicon and Intel, macOS 11 or later, signed and notarized. It gets EV Nova Community Edition and builds the game on your Mac, and it checks GitHub for newer versions as it opens. The archive’s pages now list every add-on.</p></li>
       <li><time datetime="2026-12-01">2026-12-01</time><h3>M3 done; M4 and M5 under way</h3><p>Nova plays as normal, so M3 is done. Opening a Mac pilot moves to M5, with the other Mac files. The macOS launcher is built, signed and notarized, with updates next; it isn’t released yet. Nova’s whole add-on archive is converted, and EV and EV Override plug-ins are being ported for their TCs: the <a href="#porting">porting tracker</a> shows how far.</p></li>
@@ -301,7 +302,7 @@
       <div class="bar"><span class="lbl">M1</span><span class="track"><span class="fill" style="width:100%;display:block"></span></span><span class="v">done</span><span class="name">Boot: reaches the main menu, headless</span></div>
       <div class="bar"><span class="lbl">M2</span><span class="track"><span class="fill" style="width:100%;display:block"></span></span><span class="v">done</span><span class="name">First frame in a window, mouse and keyboard</span></div>
       <div class="bar"><span class="lbl">M3</span><span class="track"><span class="fill" style="width:100%;display:block"></span></span><span class="v">done</span><span class="name">Playable: flying, landing, missions, sound, movies, TCs</span></div>
-      <div class="bar"><span class="lbl">M4</span><span class="track"><span class="fill next" style="width:80%;display:block"></span></span><span class="v">now</span><span class="name">The launcher: <a href="#download">out for macOS</a>, with Windows and Linux as previews</span></div>
+      <div class="bar"><span class="lbl">M4</span><span class="track"><span class="fill next" style="width:80%;display:block"></span></span><span class="v">now</span><span class="name">The launcher: <a href="#download">out for macOS and Windows</a>, with Linux as a preview</span></div>
       <div class="bar"><span class="lbl">M5</span><span class="track"><span class="fill next" style="width:50%;display:block"></span></span><span class="v">now</span><span class="name">Plug-ins: Nova’s archive converted; EV and EV Override plug-ins being ported for their TCs. <a href="#porting">The porting tracker</a></span></div>
     </div>
   </div></div>

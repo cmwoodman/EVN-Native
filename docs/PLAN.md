@@ -101,7 +101,8 @@ name while it runs:
     flies (Ryll, with its fight; the landing clearance answers), runs a minute and more, and quits
     cleanly (`ExitProcess(0)`, exit 0). Under Wine and Rosetta it draws 46 frames a second in
     space, so `m3-gamble.txt`'s timings don't fit it. The host's log is unbuffered on Windows,
-    whose C library has no line buffering. A real Windows machine is the next check.
+    whose C library has no line buffering. A real Windows machine came next (*Works on
+    real Windows*, below).
   - **Editions and plug-ins on Windows** (2026-12-01): the shell's editions were POSIX only; now
     they're everywhere, with `USERPROFILE\EV Nova` when there's no `HOME`. Windows has no exec, so
     a restart with new plug-ins is a new process: the host the launcher starts runs the game in a
@@ -152,6 +153,8 @@ name while it runs:
     the game (zig downloaded by the launcher) and play worked ("Working on Windows well for the
     0.1.2"), and so did plug-ins and all three editions, EV Nova, EV Override and EV Classic
     ("Tested plugins, loading all 3 versions"). 0.1.1 had stopped at Make the game's Mac wording.
+    Windows counts as good, not a preview (the owner's call, 2026-12-24); CE r5's 2 GB for data files
+    is no concern on today's computers.
   - Still to do: a test on a real Linux desktop.
 
 ### 4. Linux
