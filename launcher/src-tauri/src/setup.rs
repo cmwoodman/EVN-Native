@@ -7,7 +7,7 @@
 //! if the computer has one, else zig, which the launcher downloads. The work is done in <data>/work
 //! and only the module is kept, in <data>/games/<build>/. As in ffxi-native's launcher.
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::ffi::OsString;
 use std::fs;
@@ -162,6 +162,23 @@ pub fn identify(engine: &Path, game: &Path) -> Result<GameBuild, String> {
     Err("This EV Nova.exe isn't a release the launcher can use yet. It needs EV Nova Community Edition r4 \
          (the one on escape-velocity.games) or r5; a launcher update adds newer ones."
         .into())
+}
+
+/// A release's own zip (meta/builds.json), to tell a player's copy is that very file.
+#[derive(Deserialize, Clone, Debug)]
+pub struct ReleaseZip {
+    pub url: String,
+    pub size: u64,
+    pub sha256: String,
+    /// who published that SHA-256 ("GitHub"); empty when it was taken here
+    #[serde(default)]
+    pub sha256_by: String,
+    pub md5: String,
+}
+
+pub fn release_zips(engine: &Path) -> Vec<ReleaseZip> {
+    let list: serde_json::Value = fs::read_to_string(engine.join("meta/builds.json")).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+    list["builds"].as_array().into_iter().flatten().filter_map(|b| serde_json::from_value(b["zip"].clone()).ok()).collect()
 }
 
 /// The game made for a build, if it's there and made by this engine: (module, outdated).

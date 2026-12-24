@@ -236,7 +236,9 @@ so getting a fresh copy and rebuilding it costs little.
      key of the owner's, kept off the server.
    - **CE r5** came out on 2026-12-11 (GitHub gives its SHA-256, `ea4d3eb8ce78f950…`);
      escape-velocity.games still has r4, so `mirror.json` lists r4. The launcher takes either (r5's
-     discovery run: 2026-12-24); a player brings r5's folder or zip with *I have the zip…*. r5 asks for
+     discovery run: 2026-12-24); a player brings r5's folder or zip with *I have the zip…*. Each build
+     in `meta/builds.json` has its release's own zip (`zip`: address, size, checksums, and who published
+     the SHA-256), so *Make the game* says r5's matches GitHub's. A new build needs its entry too. r5 asks for
      its 2 GB of data memory in one block, above the 2 GB line. In r4 a ship with its own shipyard movie
      (`MovieFile` in its shïp, which only plug-ins set) crashes the game in the shipyard: CE's own bug,
      fixed in r5.

@@ -277,7 +277,7 @@ fn download_game(app: AppHandle, tasks: tauri::State<Tasks>) -> Result<(), Strin
     })
 }
 
-/// The zip the player downloaded themselves: its checksums compared with the listed ones, which the
+/// The zip the player downloaded themselves: its checksums compared with the releases' own, which the
 /// window then shows, and unpacked. One that differs is still taken when its EV Nova.exe is a release the launcher
 /// knows (the same release zipped again elsewhere). The player's file stays where it is.
 #[tauri::command]
@@ -285,9 +285,9 @@ fn choose_zip(app: AppHandle, tasks: tauri::State<Tasks>, path: String) -> Resul
     spawn_task(app, &tasks, "unpack", move |app, _| {
         let zip = PathBuf::from(path);
         app.progress(0.1, "Checking the file…".into());
-        let got = fetch::check(&zip, &fetch::list(app, &shipped_mirror(app)))?;
+        let got = fetch::check(&zip, &app.engine_dir())?;
         app.log(&format!("{}\nSHA-256 {}, MD5 {}: {}", zip.display(), got.sha256, got.md5,
-                         if got.listed { "as listed" } else { "not the listed file; going by its EV Nova.exe" }));
+                         if got.listed { "a release's own zip" } else { "not a release's own zip; going by its EV Nova.exe" }));
         app.progress(0.4, "Unpacking…".into());
         let (dir, b) = fetch::take_game(app, &zip)?;
         let mut cfg = load_config(app);

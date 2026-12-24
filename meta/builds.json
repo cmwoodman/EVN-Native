@@ -1,5 +1,5 @@
 {
-  "about": "The builds of EV Nova.exe the launcher can make the game from, by the exe's SHA-256: each with its metadata, its instruction patches and its hooks (the recompiler's --meta, --patches, --hooks). A build that isn't here keeps the last one playable; a launcher update adds it once discovery has run on it.",
+  "about": "The builds of EV Nova.exe the launcher can make the game from, by the exe's SHA-256: each with its metadata, its instruction patches and its hooks (the recompiler's --meta, --patches, --hooks). zip is the release's own download, so the launcher can say a player's copy is that very file: where it's from, its checksums, and who published the SHA-256 (sha256_by; empty when nobody did and it was taken here). A build that isn't here keeps the last one playable; a launcher update adds it once discovery has run on it.",
   "builds": [
     {
       "label": "ce-r4",
@@ -8,7 +8,14 @@
       "sha256": "4fd5d9b4b98a0ea8ae479a582e0c353f30d75cb86816d1435cedaf591ceaef32",
       "meta": "EV_Nova.ce-r4.meta.json",
       "patches": "EV_Nova.ce-r4.patches.json",
-      "hooks": []
+      "hooks": [],
+      "zip": {
+        "url": "https://download.escape-velocity.games/EV_Nova_Community_Edition.zip",
+        "size": 87952636,
+        "sha256": "cc6a126de619a12c5ecbdc0ff482e66f7631901625eb6798579ac6704f4871fe",
+        "sha256_by": "",
+        "md5": "c854b39bb91c32b7126b97f408a07e4b"
+      }
     },
     {
       "label": "ce-r5",
@@ -17,7 +24,14 @@
       "sha256": "49fef6fc32e64436a3000341f7c0779397cc3312591c04fc736435fb0fbcaaee",
       "meta": "EV_Nova.ce-r5.meta.json",
       "patches": "EV_Nova.ce-r5.patches.json",
-      "hooks": []
+      "hooks": [],
+      "zip": {
+        "url": "https://github.com/ev-community/EV-Nova-CE/releases/download/r5/EV_Nova_Community_Edition.zip",
+        "size": 87980928,
+        "sha256": "ea4d3eb8ce78f950575a9324d87d839bdc7a9bbaf7e273e57383f47ebf48d25c",
+        "sha256_by": "GitHub",
+        "md5": "9fa0bca3fdfa6f9876560918e951b91e"
+      }
     }
   ]
 }

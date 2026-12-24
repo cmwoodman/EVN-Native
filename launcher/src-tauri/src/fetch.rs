@@ -3,7 +3,7 @@
 //! mirror on files.evedit.net), its size and checksums, checked whichever address answers. The list the
 //! launcher ships with says which files those are; the one on evedit.net can only add addresses.
 
-use crate::setup::{hex, identify, normalize_game_folder, Env, GameBuild, Offer, NO_EXE};
+use crate::setup::{hex, identify, normalize_game_folder, release_zips, Env, GameBuild, Offer, NO_EXE};
 use md5::Md5;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -52,13 +52,17 @@ pub struct Got {
     pub file: String,
     pub sha256: String,
     pub md5: String,
-    /// it's the list's file: both checksums are the same
+    /// it's a file the launcher knows (the list's, or a release's own zip): both checksums are the same
     #[serde(default)]
     pub listed: bool,
+    /// who published that SHA-256 ("GitHub"); empty when it was taken here
+    #[serde(default)]
+    pub sha256_by: String,
 }
 
-/// The checksums of a file the player has, and whether it's one the list names.
-pub fn check(path: &Path, list: &[MirrorFile]) -> Result<Got, String> {
+/// The checksums of a zip the player has, and whether it's a release's own (meta/builds.json, in the
+/// launcher's engine folder).
+pub fn check(path: &Path, engine: &Path) -> Result<Got, String> {
     let bad = |e: std::io::Error| format!("{}: {e}", path.display());
     let mut f = fs::File::open(path).map_err(bad)?;
     let (mut sha, mut md5) = (Sha256::new(), Md5::new());
@@ -72,7 +76,10 @@ pub fn check(path: &Path, list: &[MirrorFile]) -> Result<Got, String> {
         md5.update(&buf[..n]);
     }
     let mut g = Got { file: path.file_name().unwrap_or_default().to_string_lossy().into_owned(), sha256: hex(&sha.finalize()), md5: hex(&md5.finalize()), ..Got::default() };
-    g.listed = list.iter().any(|f| f.sha256 == g.sha256 && f.md5 == g.md5);
+    if let Some(z) = release_zips(engine).into_iter().find(|z| z.sha256 == g.sha256 && z.md5 == g.md5) {
+        g.listed = true;
+        g.sha256_by = z.sha256_by;
+    }
     Ok(g)
 }
 
@@ -206,7 +213,7 @@ pub fn download(app: &dyn Env, cancel: &AtomicBool, f: &MirrorFile, dest: &Path,
         }
         fs::rename(&part, dest).map_err(|e| e.to_string())?;
         app.log(&format!("SHA-256 {sha}, MD5 {md5}: as listed"));
-        return Ok(Got { from: url.clone(), file: f.file.clone(), sha256: sha, md5, listed: true });
+        return Ok(Got { from: url.clone(), file: f.file.clone(), sha256: sha, md5, listed: true, sha256_by: String::new() });
     }
     Err(format!("Couldn't download {}: {last_err}", f.name))
 }
@@ -359,12 +366,28 @@ mod tests {
         let _ = fs::remove_dir_all(&app.0);
     }
 
+    /// Every build has its release's zip, and the one the launcher downloads is one of them, the same
+    /// in both places.
+    #[test]
+    fn release_zips_agree_with_the_list() {
+        let app = here("zips");
+        let zips = release_zips(&app.engine_dir());
+        let builds: serde_json::Value = serde_json::from_str(&fs::read_to_string(app.engine_dir().join("meta/builds.json")).unwrap()).unwrap();
+        assert_eq!(zips.len(), builds["builds"].as_array().unwrap().len());
+        for z in &zips {
+            assert!(z.url.starts_with("https://") && z.size > 0 && z.sha256.len() == 64 && z.md5.len() == 32, "{}", z.url);
+        }
+        let g = list(&app, &shipped()).into_iter().find(|f| f.kind == "game").unwrap();
+        assert!(zips.iter().any(|z| (&z.url, z.size, &z.sha256, &z.md5) == (&g.urls[0], g.size, &g.sha256, &g.md5)));
+        let _ = fs::remove_dir_all(&app.0);
+    }
+
     #[test]
     fn checksums_are_the_files_own() {
         let app = here("sums");
         let p = app.0.join("abc.zip");
         fs::write(&p, b"abc").unwrap();
-        let g = check(&p, &list(&app, &shipped())).unwrap();
+        let g = check(&p, &app.engine_dir()).unwrap();
         assert_eq!(g.md5, "900150983cd24fb0d6963f7d28e17f72");
         assert_eq!(g.sha256, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
         assert!(!g.listed);
@@ -431,7 +454,7 @@ mod tests {
         }
         let app = here("ce");
         let files = list(&app, &shipped());
-        let g = check(&z, &files).unwrap();
+        let g = check(&z, &app.engine_dir()).unwrap();
         assert_eq!((&g.sha256, &g.md5, g.listed), (&files[0].sha256, &files[0].md5, true));
         let (dir, b) = take_game(&app, &z).unwrap();
         assert_eq!(b.label, "ce-r4");
@@ -450,7 +473,8 @@ mod tests {
         let app = here("ce5");
         fs::create_dir_all(app.0.join("game/EV Nova")).unwrap();
         fs::write(app.0.join("game/EV Nova/EV Nova.exe"), b"r4").unwrap();
-        assert!(!check(&z, &list(&app, &shipped())).unwrap().listed);
+        let g = check(&z, &app.engine_dir()).unwrap();
+        assert_eq!((g.listed, g.sha256_by.as_str()), (true, "GitHub"));
         let (dir, b) = take_game(&app, &z).unwrap();
         assert_eq!(b.label, "ce-r5");
         assert!(dir.starts_with(fs::canonicalize(app.0.join("game")).unwrap()), "{}", dir.display());

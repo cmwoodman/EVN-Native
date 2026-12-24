@@ -86,14 +86,14 @@ function renderSource() {
 }
 
 // One line of a source box, gone when there's nothing to say; `ok` says how a checksum compared.
-function row(id, text, ok) {
+function row(id, text, ok, whose) {
   const dd = $(id);
   dd.textContent = text || "";
   dd.hidden = dd.previousElementSibling.hidden = !text;
   if (!text || ok === undefined) return;
   const s = document.createElement("span");
   s.className = ok ? "ok" : "note";
-  s.textContent = ok ? " ✓ matches" : " differs from the listed file";
+  s.textContent = ok ? ` ✓ matches${whose ? ` ${whose}'s` : ""}` : " not a release's own zip";
   dd.append(s);
 }
 
@@ -121,7 +121,7 @@ async function checkSite() {
 function renderGot() {
   const g = state.got;
   row("got-from", !g ? (state.game.downloaded ? "Downloaded by the launcher" : "Your EV Nova folder") : g.from ? `Downloaded from ${g.from}` : `Your zip, ${g.file}`);
-  row("got-sha", g && g.sha256, g && g.listed);
+  row("got-sha", g && g.sha256, g && g.listed, g && g.sha256_by);
   row("got-md5", g && g.md5, g && g.listed);
   row("made-sha", state.game.sha256);
   const s = document.createElement("span");
