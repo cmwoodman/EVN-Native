@@ -40,7 +40,7 @@ Plug-ins sometimes also carry editor leftovers (`TMPL`, `vers`, `icns`). The gam
 From CE's source (`src/paths.c`) and the strings in `EV Nova.exe`:
 1. The game reads every `.rez` file in `Nova Files`, then every `.rez` file in `Nova Plug-ins` (or `Plug-ins`, the Mac name, if there's no `Nova Plug-ins`).
 2. **A resource with the same type and ID as one read before it replaces that one.** A new ID adds something. That is the whole mechanism: a plug-in that changes a ship ships a `shïp` with that ship's ID, and a plug-in that adds a ship uses an ID that's free.
-3. **So the order of files decides conflicts.** When two plug-ins change the same resource, the one read later wins. Windows returns a folder's files sorted by name; our runtime has to do the same (see *To check during M3* in [PLAN.md](PLAN.md)).
+3. **So the order of files decides conflicts.** When two plug-ins change the same resource, the one read later wins. Windows returns a folder's files sorted by name; our runtime has to do the same (see *To check during the alpha* in [PLAN.md](PLAN.md)).
 4. Shipyard and description movies (`.mov`) and music (`.mp3`) are separate files beside the `.rez` files, found by name. A `dësc` names its movie in its *Movie Filename* field.
 
 **Linked IDs.** Many resources point to others by ID, in fields of type `id` in the field tables. Some links are fixed by numbering instead: the linked resource's ID is the first one's ID plus an offset, or one fixed ID. From ResForge's templates:
@@ -219,7 +219,7 @@ A few plug-ins also hold two resources with the same type and ID in one file. Th
 
 ## 6. EVN-Native's files: `.evn`, `.evo` and `.ev`
 
-These are the files the converter makes and the launcher, the archive and EV Edit work with. The design is in *Plug-ins and TCs* in [PLAN.md](PLAN.md). This section is the format, and it's a first draft: it can change until M5 ships.
+These are the files the converter makes and the launcher, the archive and EV Edit work with. The design is in *Plug-ins and TCs* in [PLAN.md](PLAN.md). This section is the format, and it's a first draft: it can change until the beta ends.
 
 **The extension says which game a file is for:**
 

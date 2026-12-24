@@ -58,17 +58,30 @@
   .ed-dl p.fine { font-size: 11.5px; color: var(--text-mute); }
   .ed-btns { display: grid; gap: 8px; }
   .ed-dl [hidden], .ed-dl .btn[hidden] { display: none; }
-  .ms .bar { grid-template-columns: 34px 1fr 120px; }
-  .ms .bar .lbl { color: var(--text); }
-  .ms .bar .v { text-align: left; font-family: var(--f-ui); }
-  .ms .bar .name { grid-column: 2 / 4; margin: -6px 0 2px; font-size: 12px; color: var(--text-dim); }
+  /* the project's stages: a bar of seven, then each one */
+  .stage-track { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; padding: 16px 16px 4px; }
+  .stage-track i { height: 9px; border: 1px solid var(--grid); background: #000; }
+  .stage-track .done { background: linear-gradient(90deg, var(--prog-dim), var(--prog)); }
+  .stage-track .now { background: var(--prog); box-shadow: 0 0 8px var(--prog); animation: pulse 1.6s ease-in-out infinite; }
+  .stages { list-style: none; margin: 0; padding: 4px 0 6px; }
+  .stages li { display: grid; grid-template-columns: 9px 1fr auto; gap: 3px 11px; align-items: center; padding: 9px 16px; }
+  .stages .dot { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--metal); }
+  .stages h3 { font-size: 13.5px; }
+  .stages p { grid-column: 2 / 4; margin: 0; font-size: 12.5px; color: var(--text-dim); }
+  .stages .v { font: 11px var(--f-mono); color: var(--text-dim); }
+  .stages .done .dot { background: var(--prog-dim); border-color: var(--prog); }
+  .stages .now { background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 16%, transparent), transparent); box-shadow: inset 2px 0 0 var(--accent); }
+  .stages .now .dot { background: var(--prog); border-color: var(--prog); box-shadow: 0 0 7px var(--prog); }
+  .stages .now p { color: #cfcfd4; }
+  .stages .now p a, .stages .now .v { color: var(--accent); }
+  .stages .next h3, .stages .later h3 { color: var(--text-dim); }
+  @media (prefers-reduced-motion: reduce) { .stage-track .now { animation: none; } }
   .news { list-style: none; margin: 0; padding: 0; }
   .news li { padding: 14px 16px; border-top: 1px solid #1d1d22; display: grid; grid-template-columns: 92px 1fr; gap: 4px 14px; }
   .news li:first-child { border-top: 0; }
   .news time { font: 11px/1.6 var(--f-mono); color: var(--accent); grid-row: 1 / 3; }
   .news h3 { font-size: 14px; }
   .news p { margin: 0; font-size: 13px; color: #cfcfd4; }
-  .ms .bar .name a { color: var(--accent); }
 
   /* the porting tracker */
   .pt { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
@@ -200,7 +213,7 @@
       <h1>EV Nova, native everywhere.</h1>
       <p class="lede">EVN-Native recompiles EV Nova Community Edition from x86 to C, so the game runs as a native program: on macOS and Windows, with Linux as a preview. No Wine, no emulator, no internet connection.</p>
       <p class="dim" style="margin:0">The launcher gets the game, builds it on your machine and keeps it up to date. Plug-ins and TCs come from the archive below, already converted.</p>
-      <div class="facts"><span class="chip">Status: plays in a window</span><span class="chip">Next: movies, Mac pilots, music</span></div>
+      <div class="facts"><a class="chip" href="#stage">Stage: beta</a><span class="chip">Next: Mac pilots, more ported plug-ins</span></div>
     </div>
     <nav class="port-btns" aria-label="Spaceport">
       <a class="btn red block big" href="#download">Get the launcher</a>
@@ -285,32 +298,34 @@
   <div class="frame" id="news"><div class="in">
     <div class="plate"><span class="led"></span><h2>News</h2><a class="dim" href="#" style="font-size:12px">All news</a></div>
     <ul class="news">
-      <li><time datetime="2026-12-24">2026-12-24</time><h3>Windows is out of preview</h3><p>Version 0.1.2 makes the game and plays it on a real Windows PC, with plug-ins and all three editions: EV Nova, EV Override and EV Classic. Linux is still a preview. <a href="#download">Get the launcher</a>.</p></li>
+      <li><time datetime="2026-12-24">2026-12-24</time><h3>In beta, on macOS and Windows</h3><p>The project’s stages now have the usual names, and this one is <a href="#stage">the beta</a>. Windows is out of preview: version 0.1.2 makes the game and plays it on a real Windows PC, with plug-ins and all three editions: EV Nova, EV Override and EV Classic. Linux is still a preview. <a href="#download">Get the launcher</a>.</p></li>
       <li><time datetime="2026-12-01">2026-12-01</time><h3>Windows and Linux, as previews</h3><p>Version 0.1.1 adds <a href="#download">a Windows installer, and a Linux AppImage and .deb</a>, beside the macOS app. They’re previews: neither has run on a real Windows or Linux machine yet. Like the Mac app, they build the game on your computer. And the game now loads the archive’s <span class="mono">.evn</span>, <span class="mono">.evo</span> and <span class="mono">.ev</span> files as they download.</p></li>
       <li><time datetime="2026-12-01">2026-12-01</time><h3>The macOS launcher, v0.1.0</h3><p>The first release is <a href="https://github.com/tagban/EVN-Native/releases/latest">on GitHub</a>: one app for Apple silicon and Intel, macOS 11 or later, signed and notarized. It gets EV Nova Community Edition and builds the game on your Mac, and it checks GitHub for newer versions as it opens. The archive’s pages now list every add-on.</p></li>
-      <li><time datetime="2026-12-01">2026-12-01</time><h3>M3 done; M4 and M5 under way</h3><p>Nova plays as normal, so M3 is done. Opening a Mac pilot moves to M5, with the other Mac files. The macOS launcher is built, signed and notarized, with updates next; it isn’t released yet. Nova’s whole add-on archive is converted, and EV and EV Override plug-ins are being ported for their TCs: the <a href="#porting">porting tracker</a> shows how far.</p></li>
-      <li><time datetime="2026-12-01">2026-12-01</time><h3>M3: Nova plays</h3><p>Landing, the spaceport, trading, outfitting, hyperspace and combat all work in a window, and EV Classic and EV Override run as TCs. Still to come: the movies, opening Mac pilots, and music on Windows and Linux.</p></li>
-      <li><time datetime="2026-11-30">2026-11-30</time><h3>M2: the game in a window</h3><p>A new pilot, typed names, the intro and the first flight, with mouse and keyboard, at Nova's own frame rate.</p></li>
-      <li><time datetime="2026-11-30">2026-11-30</time><h3>M1: the game boots to the main menu</h3><p>The whole of EV Nova CE r4, translated to C, starts up with no window, loads its data and draws the main menu with its animation, at 20 to 30 frames a second.</p></li>
+      <li><time datetime="2026-12-01">2026-12-01</time><h3>Alpha done; beta under way</h3><p>Nova plays as normal, so the alpha is done. Opening a Mac pilot moves to the beta, with the other Mac files. The macOS launcher is built, signed and notarized, with updates next; it isn’t released yet. Nova’s whole add-on archive is converted, and EV and EV Override plug-ins are being ported for their TCs: the <a href="#porting">porting tracker</a> shows how far.</p></li>
+      <li><time datetime="2026-12-01">2026-12-01</time><h3>Alpha: Nova plays</h3><p>Landing, the spaceport, trading, outfitting, hyperspace and combat all work in a window, and EV Classic and EV Override run as TCs. Still to come: the movies, opening Mac pilots, and music on Windows and Linux.</p></li>
+      <li><time datetime="2026-11-30">2026-11-30</time><h3>Prototype: the game in a window</h3><p>A new pilot, typed names, the intro and the first flight, with mouse and keyboard, at Nova's own frame rate.</p></li>
+      <li><time datetime="2026-11-30">2026-11-30</time><h3>Proof of concept: the game boots to the main menu</h3><p>The whole of EV Nova CE r4, translated to C, starts up with no window, loads its data and draws the main menu with its animation, at 20 to 30 frames a second.</p></li>
       <li><time datetime="2026-11-30">2026-11-30</time><h3>The plan: pick your EV</h3><p>EV, EV Override and Nova in one launcher, one Plugins folder, and the whole Ambrosia add-on archive converted.</p></li>
     </ul>
   </div></div>
-  <div class="frame"><div class="in">
-    <div class="plate"><span class="led"></span><h2>Where it stands</h2></div>
-    <div class="pad bars ms">
-      <div class="bar"><span class="lbl">M0</span><span class="track"><span class="fill" style="width:100%;display:block"></span></span><span class="v">done</span><span class="name">Discovery: the whole exe translates and compiles</span></div>
-      <div class="bar"><span class="lbl">M1</span><span class="track"><span class="fill" style="width:100%;display:block"></span></span><span class="v">done</span><span class="name">Boot: reaches the main menu, headless</span></div>
-      <div class="bar"><span class="lbl">M2</span><span class="track"><span class="fill" style="width:100%;display:block"></span></span><span class="v">done</span><span class="name">First frame in a window, mouse and keyboard</span></div>
-      <div class="bar"><span class="lbl">M3</span><span class="track"><span class="fill" style="width:100%;display:block"></span></span><span class="v">done</span><span class="name">Playable: flying, landing, missions, sound, movies, TCs</span></div>
-      <div class="bar"><span class="lbl">M4</span><span class="track"><span class="fill next" style="width:80%;display:block"></span></span><span class="v">now</span><span class="name">The launcher: <a href="#download">out for macOS and Windows</a>, with Linux as a preview</span></div>
-      <div class="bar"><span class="lbl">M5</span><span class="track"><span class="fill next" style="width:50%;display:block"></span></span><span class="v">now</span><span class="name">Plug-ins: Nova’s archive converted; EV and EV Override plug-ins being ported for their TCs. <a href="#porting">The porting tracker</a></span></div>
-    </div>
+  <div class="frame" id="stage"><div class="in">
+    <div class="plate"><span class="led"></span><h2>Where it stands</h2><span class="chip">Stage 5 of 7: beta</span></div>
+    <div class="stage-track" role="img" aria-label="Stage 5 of 7: beta"><i class="done"></i><i class="done"></i><i class="done"></i><i class="done"></i><i class="now"></i><i class="next"></i><i class="later"></i></div>
+    <ol class="stages">
+      <li class="done"><span class="dot"></span><h3>Discovery</h3><span class="v">done</span><p>The whole program is found, translated and compiled.</p></li>
+      <li class="done"><span class="dot"></span><h3>Proof of concept</h3><span class="v">done</span><p>The translated game starts and reaches its main menu.</p></li>
+      <li class="done"><span class="dot"></span><h3>Prototype</h3><span class="v">done</span><p>It plays in a window, with mouse and keyboard.</p></li>
+      <li class="done"><span class="dot"></span><h3>Alpha</h3><span class="v">done</span><p>Playable start to finish: flying, landing, missions, sound, music, movies and TCs.</p></li>
+      <li class="now" aria-current="step"><span class="dot"></span><h3>Beta</h3><span class="v">we’re here</span><p><b>The launcher</b> is <a href="#download">out for macOS and Windows</a>, with Linux as a preview. <b>Plug-ins:</b> Nova’s archive is converted, and EV and EV Override plug-ins are being ported (<a href="#porting">porting tracker</a>). <b>Still to come:</b> opening Mac pilots, and a test on a real Linux machine.</p></li>
+      <li class="next"><span class="dot"></span><h3>Release candidate</h3><span class="v">next</span><p>Everything planned is in, and only fixes go in.</p></li>
+      <li class="later"><span class="dot"></span><h3>General availability</h3><span class="v">later</span><p>Version 1.0.</p></li>
+    </ol>
   </div></div>
 </section>
 
 <section class="wrap section" id="porting">
   <div class="frame"><div class="in">
-    <div class="plate"><span class="led"></span><h2>Porting plug-ins</h2><span class="dim" id="pt-when">Milestone M5: each game’s archive, made to work with Nova’s engine</span></div>
+    <div class="plate"><span class="led"></span><h2>Porting plug-ins</h2><span class="dim" id="pt-when">Part of the beta: each game’s archive, made to work with Nova’s engine</span></div>
     <div class="pt">
       <div class="pt-bars">
         <p class="pt-sample" id="pt-sample">Sample numbers. The real ones show here once the converter publishes its porting list.</p>
@@ -395,7 +410,7 @@
   </div>
 </footer>
 </div>
-<div class="mock-note">Mockup · ships and planets are EV Nova’s own sprites; progress as of 2026-12-01</div>
+<div class="mock-note">Mockup · ships and planets are EV Nova’s own sprites; progress as of 2026-12-24</div>
 <script src="site.js"></script>
 <script>
 // The porting tracker (spec: "The porting tracker"): archive/porting.json, which the converter
@@ -444,7 +459,7 @@ function porting(data, sample) {
   document.getElementById('pt-left').innerHTML = !failed.length ? '<p class="none">Nothing has failed.</p>'
     : `<ul>${failed.slice(0, 8).map(item).join('')}</ul>` + (failed.length > 8
       ? `<details><summary>${ptNum(failed.length - 8)} more</summary><ul>${failed.slice(8).map(item).join('')}</ul></details>` : '');
-  if (!sample && data.updated) document.getElementById('pt-when').textContent = 'Milestone M5 · updated ' + String(data.updated).slice(0, 10);
+  if (!sample && data.updated) document.getElementById('pt-when').textContent = 'Part of the beta · updated ' + String(data.updated).slice(0, 10);
 }
 porting(SAMPLE_PORTING, true);
 if (PORTING.live) fetch(PORTING.url, { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)

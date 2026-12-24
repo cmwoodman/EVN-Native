@@ -4,7 +4,7 @@ Escape Velocity Nova as a native program on macOS and Windows, with Linux as a p
 emulator and no internet connection. The Windows game, EV Nova Community Edition, is statically recompiled from 32-bit
 x86 to C. It runs on a portable stand-in for the Windows APIs it calls.
 
-The plan, platform by platform, is in [docs/PLAN.md](docs/PLAN.md). That file also records where each milestone
+The plan, platform by platform, is in [docs/PLAN.md](docs/PLAN.md). That file also records where each stage
 stands and what's next.
 
 **Want to play on a phone or tablet?** EVN-Native is for computers. Keep an eye on
@@ -13,14 +13,16 @@ of Escape Velocity, which is coming to mobile.
 
 ## Status
 
-| Milestone | State |
+| Stage | State |
 | --- | --- |
-| M0 Discovery: metadata for CE r4 with clean gates; the whole exe translates and compiles | done |
-| M1 Boot: the translated game runs with no window and reaches the main menu, saved as PNG frames | done |
-| M2 First frame in a window, with mouse and keyboard: a new pilot, then into space, flying | done |
-| M3 Playable: flying, landing, missions, sound, music, movies, pilots, TCs | done on macOS and Windows (opening a Mac pilot moved to M5) |
-| M4 The launcher, which downloads CE and builds the game on the player's computer | now: out for macOS (signed and notarized) and Windows, with Linux as a preview; updates next |
-| M5 Plug-ins: the Ambrosia add-on archive converted to `.evn`, `.evo` and `.ev` files and posted; the launcher browses and downloads it | now: Nova's archive converted; EV and EV Override plug-ins being ported for their TCs |
+| **Discovery**: metadata for CE r4 with clean gates; the whole exe translates and compiles | done |
+| **Proof of concept**: the translated game runs with no window and reaches the main menu, saved as PNG frames | done |
+| **Prototype**: the game in a window, with mouse and keyboard: a new pilot, then into space, flying | done |
+| **Alpha**, playable: flying, landing, missions, sound, music, movies, pilots, TCs | done on macOS and Windows (opening a Mac pilot moved to the beta) |
+| **Beta**, the launcher: it downloads CE and builds the game on the player's computer | **now**: out for macOS (signed and notarized) and Windows, with Linux as a preview; updates next |
+| **Beta**, plug-ins: the Ambrosia add-on archive converted to `.evn`, `.evo` and `.ev` files and posted; the launcher browses and downloads it | **now**: Nova's archive converted; EV and EV Override plug-ins being ported for their TCs |
+| **Release candidate**: every planned feature is in, and only fixes go in | next |
+| **General availability**: version 1.0 | later |
 
 Later: a documented plug-in format, and **EV Edit** ([evedit.net](https://evedit.net)), a plug-in editor for
 Windows, macOS and Linux. See *Plug-in files, documented, and EV Edit* in the plan.
@@ -35,7 +37,7 @@ What runs today, on macOS and Windows:
     movies through AVFoundation; on Windows, both through Media Foundation)
 - The game in a window or full screen, with the mouse and keyboard: flying, fighting, landing, trading,
   missions, the bar's race movies, sound and music; EV Override and EV Classic for Nova as editions.
-- The launcher (M4), which gets the game, makes it on the player's computer and plays it.
+- The launcher, which gets the game, makes it on the player's computer and plays it.
 
 ## How it works
 
@@ -229,7 +231,7 @@ the guest's paths, mounts and zips (it writes a test zip with Python's `zipfile`
 `EVN_CS_DIR` set to a folder on a case-sensitive disk, it also checks that names match in any case,
 as on Windows.
 
-## The app (M4)
+## The app
 
 `EV Nova.app` is the launcher (`launcher/`, Tauri 2). It holds no game code: it gets EV Nova (the player's own
 folder or zip, or Community Edition downloaded from the list in `launcher/mirror.json`, checked by SHA-256 and

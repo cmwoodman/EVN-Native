@@ -60,14 +60,18 @@ name while it runs:
 
 ### 1. macOS (first)
 
-| Milestone | Done when |
+Stages have the usual software names (the owner's word, 2026-12-24). Commits, older news and the test
+scripts (`tests/m2-…`, `tests/m3-…`) still say M0 to M5: M0 is discovery, M1 the proof of concept, M2 the
+prototype, M3 the alpha, and M4 (the launcher) and M5 (plug-ins) together the beta. **Now: beta.**
+
+| Stage | Done when |
 | --- | --- |
-| M0 Discovery | metadata for CE r4 with the gates clean: no decode conflicts, no data mistaken for code, every switch audited |
-| M1 Boot | the whole program translated, running with no window, reaches the title screen and writes it to a PNG |
-| M2 First frame | DirectDraw and GDI draw the title screen in a window, with the fonts right |
-| M3 Playable (done, the owner's call, 2026-12-01; opening a Mac pilot moves to M5, with the other Mac files) | new pilot, fly, fight, land, trade, outfit, missions, hyperspace, save and load; sound, music, intro movies; an existing Windows or Mac pilot opens; a TC runs through `.nplay` |
-| M4 The app (now, alongside M5: built and notarized; updates open: *Where M4 stands*) | `EV Nova.app` is the launcher (see *The launcher*): first run gets the game and builds it, later runs play it and update it; pick your EV and its plug-ins, read from zips in place. Universal (Apple silicon and Intel); Retina, full screen, Cmd-Q; Developer ID signed and notarized |
-| M5 Plug-ins (now, alongside M4; the porting tracker is on evedit.net, from the converter's `porting.json`) | the Ambrosia add-on archive converted to `.evn`, `.evo` and `.ev` files (Mac Nova plug-ins and original EV and EV Override plug-ins included) and posted with an index, replacing `Convert Plug-ins.exe`; the launcher browses and downloads it, and converts the simple formats players bring; drag a plug-in or TC onto the app to install it |
+| Discovery | metadata for CE r4 with the gates clean: no decode conflicts, no data mistaken for code, every switch audited |
+| Proof of concept | the whole program translated, running with no window, reaches the title screen and writes it to a PNG |
+| Prototype | DirectDraw and GDI draw the title screen in a window, with the fonts right |
+| Alpha: playable (done, the owner's call, 2026-12-01; opening a Mac pilot moves to the beta, with the other Mac files) | new pilot, fly, fight, land, trade, outfit, missions, hyperspace, save and load; sound, music, intro movies; an existing Windows or Mac pilot opens; a TC runs through `.nplay` |
+| Beta: the launcher (now: built and notarized; updates open: *Where the launcher stands*) | `EV Nova.app` is the launcher (see *The launcher*): first run gets the game and builds it, later runs play it and update it; pick your EV and its plug-ins, read from zips in place. Universal (Apple silicon and Intel); Retina, full screen, Cmd-Q; Developer ID signed and notarized |
+| Beta: plug-ins (now, alongside the launcher; the porting tracker is on evedit.net, from the converter's `porting.json`) | the Ambrosia add-on archive converted to `.evn`, `.evo` and `.ev` files (Mac Nova plug-ins and original EV and EV Override plug-ins included) and posted with an index, replacing `Convert Plug-ins.exe`; the launcher browses and downloads it, and converts the simple formats players bring; drag a plug-in or TC onto the app to install it |
 
 ### 2. Smoothness (every platform, measured on the Mac first)
 
@@ -223,7 +227,7 @@ so getting a fresh copy and rebuilding it costs little.
      the TCs and zig. README's *What the launcher downloads* says it for players. Still open: the
      archive's list isn't signed, so a plug-in's checksum is evedit.net's word; signing it needs a
      key of the owner's, kept off the server.
-   - **CE r5** came out on 2026-12-11 (GitHub gives its SHA-256, `ea4d3eb8ce78f950…`);
+   - **CE r5** (the owner has heard its sound: good, 2026-12-24) came out on 2026-12-11 (GitHub gives its SHA-256, `ea4d3eb8ce78f950…`);
      escape-velocity.games still has r4, so `mirror.json` lists r4. The launcher takes either (r5's
      discovery run: 2026-12-24); a player brings r5's folder or zip with *I have the zip…*. Each build
      in `meta/builds.json` has its release's own zip (`zip`: address, size, checksums, and who published
@@ -347,7 +351,7 @@ dropped in the wrong edition's `Plugins/` goes to the right one:
   machines a media player may already claim it for double-clicks. The launcher reads the file
   either way.
 
-**The converter and the converted archive** (M5). We convert the whole Ambrosia add-on archive
+**The converter and the converted archive** (beta). We convert the whole Ambrosia add-on archive
 ahead of time and post the results, so players download plug-ins already in the form the game
 expects. The source is Ambrosia's add-on site, saved before it closed. Cythera Guides keeps a copy
 too: [EV](https://www.cytheraguides.com/archives/ambrosia_addons/ev/),
@@ -357,7 +361,7 @@ too: [EV](https://www.cytheraguides.com/archives/ambrosia_addons/ev/),
 - **The batch tool** (ours, run on a desktop): takes a folder of downloads and writes one `.evn`,
   `.evo` or `.ev` per plug-in, plus the archive's index. It's run again whenever it gets better, and
   every file records the converter version that made it. It needs neither the window nor the
-  launcher, so it can be built alongside M2 to M4.
+  launcher, so it can be built alongside the other stages.
 - **What it does with each kind:**
   - **A Windows Nova `.rez`**, alone or in a zip: packed as `.evn`.
   - **A Mac Nova plug-in** (a resource fork, in a `.sit`, `.hqx`, `.bin` or `.dmg`, or a Mac zip
@@ -406,7 +410,7 @@ too: [EV](https://www.cytheraguides.com/archives/ambrosia_addons/ev/),
     - *ported*: EV or EVO data moved onto the Nova engine; nobody has played it yet
     - *tested*: it loads, and someone has played it
     - *missing*: the original is broken, so there's nothing to convert
-- **An automatic check before posting:** the headless boot from M1 loads `Nova Files` and every
+- **An automatic check before posting:** the headless boot from the proof of concept loads `Nova Files` and every
   plug-in at startup. Booting once with each converted plug-in, and checking it reaches the main
   menu with no error, catches files the game can't open. It can't catch bugs that only show up in
   play.
@@ -515,7 +519,7 @@ Choosing plug-ins never copies, moves or renames a file.
 scaling, CE's Mac fonts (`EVN_MAC_FONTS`), sound, where the player's folders are, update checks;
 Updates.
 
-**To check during M3:**
+**To check during the alpha:**
 - Load order: our `FindFirstFile` lists a folder in the host's order. APFS isn't alphabetical, and
   NTFS returns names sorted. Unless the game sorts plug-ins itself, sort listings as NTFS does, so
   conflicts resolve as they do on Windows.
@@ -691,7 +695,7 @@ back, and every resource must come back the same.
   archives; the boot check on each converted and ported file; disaster news (`crön` events, as
   the TCs made them).
 
-**EV Edit** ([evedit.net](https://evedit.net), after M5). A plug-in editor for Windows, macOS and
+**EV Edit** ([evedit.net](https://evedit.net), after the beta's plug-ins). A plug-in editor for Windows, macOS and
 Linux:
 - **Released (2026-12-02):** [v0.1.0](https://github.com/tagban/EVEdit-Native/releases/tag/v0.1.0),
   an early version, at the owner's word, from EVEdit-Native `dec9cda`. Its files: a Mac zip
@@ -754,7 +758,7 @@ can come as an optional pack:
 - Upscaled frames of the game's own sprites (with a tool such as Real-ESRGAN), touched up by hand
   where needed.
 - The engine has to draw the game at a higher internal resolution and pick HD frames when a pack
-  has them. That's engine work for after M3.
+  has them. That's engine work for after the alpha.
 - A plug-in's own sprites always win: the pack only replaces the game's own art, so plug-ins that
   change a ship still show their version.
 - Upscaled art is still Ambrosia's art, so it needs the same permission as the game's data before
@@ -847,7 +851,7 @@ These are in `/Volumes/LargeApps/EV_2026/inputs/` and are never committed.
 Tools: Ghidra 11.3.2 with Jython at `/Volumes/LargeApps/tools/ghidra_11.3.2_PUBLIC` (the discovery
 scripts need Jython; Homebrew's Ghidra 12 has only PyGhidra), JDK 21, SDL3 3.4.16, clang, CMake.
 
-## Where M0 stands (2026-11-30)
+## Where discovery stands (2026-11-30)
 
 - **Discovery:** 3,627 functions, 112 switches and 253 tail jumps, in
   `meta/EV_Nova.ce-r4.meta.json`. The gates are clean: 0 decode conflicts, 0 data decoded as code,
@@ -860,7 +864,7 @@ scripts need Jython; Homebrew's Ghidra 12 has only PyGhidra), JDK 21, SDL3 3.4.1
   - `fxtract`, `fbstp` and `jcxz` in one number-formatting routine near `0x527500`
   - `out dx, eax` at `0x4A5883`, a spot Ghidra also flags as a bad decode
   - 37 `ud2` traps the compiler put there on purpose
-- **Still to find during M1:**
+- **Still to find during the proof of concept:**
   - 127 jumps through fixed data slots. Most sit in stubs that share one slot (`0x57765C`), which
     looks like the QuickTime glue jumping through a pointer filled in at run time.
   - The runtime's PE loader sets up static TLS but doesn't run TLS callbacks, which CE's MinGW code
@@ -868,7 +872,7 @@ scripts need Jython; Homebrew's Ghidra 12 has only PyGhidra), JDK 21, SDL3 3.4.1
   - CE's startup asks whether it's running under Wine (`ntdll!wine_get_version`). Our
     `GetProcAddress` must say no.
 
-## Where M1 stands (2026-11-30): done
+## Where the proof of concept stands (2026-11-30): done
 
 The translated game boots headless and reaches the main menu: the door animation plays, then the
 menu draws with "No Pilot File Loaded" and the version line.
@@ -933,7 +937,7 @@ Anything still unmatched falls back to DejaVu Sans. `EVN_MAC_FONTS=1` uses CE's 
 `Charcoal.ttf` instead, for the original Mac look. That will become a launcher setting.
 `tools/build.py fonts-test` checks each path.
 
-To do with `.nplay` (M3): scan the TC's own `Nova Files` and `Nova Plug-ins` too.
+To do with `.nplay` (alpha): scan the TC's own `Nova Files` and `Nova Plug-ins` too.
 
 ## In the game: our additions, in the game's style
 
@@ -1097,7 +1101,7 @@ Hector would mean patching every place that makes her hostile, so she comes back
   TCs' own comm quotes show "youÕre" for "you’re" in the hail dialog (seen in our runtime; CE on
   Windows most likely does the same, not checked). *Later (2026-12-01):* that was a build from
   before `MultiByteToWideChar` knew Mac Roman; hail text goes through CE's converted routine, and the
-  current build shows its quotes right (see *Text* under M3), so non-ASCII lines would now work. `tools/hector.py` refuses anything past ASCII:
+  current build shows its quotes right (see *Text* under the alpha), so non-ASCII lines would now work. `tools/hector.py` refuses anything past ASCII:
   nicknames take straight quotes, as the About screens write them, and Anders Björklund is
   "Bjorklund" in her line (the credits keep the accent).
 
@@ -1254,7 +1258,7 @@ Matt Burch), so ours comes in both.
 Nothing is blocked. Not done yet: the runtime parts above, and a check of the text on CE under
 Windows.
 
-## M2: done (2026-11-30)
+## The prototype: done (2026-11-30)
 
 - **The window:** `user32_present` draws each finished frame into the game's SDL window with an
   SDL renderer (Metal on the Mac), letterboxed at the frame's shape. The mouse is mapped back to the
@@ -1276,11 +1280,11 @@ Windows.
   15 s from start to the main menu.
 - No new stand-ins or recompiler opcodes were needed on this path.
 
-## Where M3 stands (2026-12-01)
+## Where the alpha stands (2026-12-01)
 
-Nova plays as normal: the owner, who knows the game, finds it so after these runs. Against the M3
+Nova plays as normal: the owner, who knows the game, finds it so after these runs. Against the alpha
 row above, what's left is opening a Mac pilot; music on Windows and Linux waits on an MP3 decoder,
-and movies there on a video decoder. See *Next steps (M3)*.
+and movies there on a video decoder. See *Next steps (alpha)*.
 
 **From the owner's own play (2026-12-01), fixed:** shots heard a second late (DirectSound, above);
 the bar's pill buttons cut off (GDI+ ARGB1555); the cursor gone over Settings, Controls and the
@@ -1407,9 +1411,9 @@ fights, [tests/m3-board.txt](../tests/m3-board.txt) boarding, and
 [tests/m3-mission.txt](../tests/m3-mission.txt) a mission from offer to completion (with
 `python3 tools/traffic_plugin.py`; each script's header gives its options).
 
-## Where M4 stands (2026-12-01)
+## Where the launcher stands (2026-12-01)
 
-Started at the owner's word ("Jump to m4"), with M3's Mac pilot still open. Built:
+Started at the owner's word ("Jump to m4"), with the alpha's Mac pilot still open. Built:
 - **The game as a module.** `runtime/xi_game.h`, `xi_module.c` and `portable/xi_load.c`, from
   ffxi-native: the translation and `xi_module.c` compile into `ev_game.dylib`, exporting one symbol;
   the host (`tools/build.py host`: the runtime and `tests/boot.c` with `XI_SPLIT`) loads it
@@ -1474,7 +1478,7 @@ Started at the owner's word ("Jump to m4"), with M3's Mac pilot still open. Buil
   the Mac filled, then published; the run the tag started was canceled, as it would only rebuild
   the same files.
 
-Not yet, against the M4 row:
+Not yet, against the launcher's row:
 - **The launcher's own updates:** done the owner's way (2026-12-01, "set updates to look at the
   github releases"). `update.rs` asks GitHub for tagban/EVN-Native's latest release as the window
   opens (at most every 12 hours) and when the version is clicked; a newer one shows in the footer
@@ -1486,7 +1490,7 @@ Not yet, against the M4 row:
   owner declined screen access, so a click-through of the real app is the owner's.
 - **Intel:** built for Intel, not run on one. The owner has no Intel Mac and is taking it as
   working (2026-12-01); it runs well on an M4 Mac mini.
-- **Drag a plug-in or TC onto the app** and opening `.evn` by double-click: M5's.
+- **Drag a plug-in or TC onto the app** and opening `.evn` by double-click: the plug-ins row's.
 
 
 1. **Combat, the rest:** a ship that fights back on purpose, rather than a station's defence
@@ -1558,7 +1562,7 @@ Not yet, against the M4 row:
   fast. `meta/EV_Nova.ce-r4.patches.json` makes it every 10 ticks; the translation step applies it
   (`--patches`, README), and only `funcs_002.c` changes. Measured: 18 changes in 3 seconds at the
   main menu. That file is where any other change to CE's behavior goes, each with its reason.
-- M4 (2026-12-01): the app's identifier is `net.evedit.evnova` (the game's `net.evedit.evnova.game`),
+- The launcher (2026-12-01): the app's identifier is `net.evedit.evnova` (the game's `net.evedit.evnova.game`),
   minimum macOS 11; notarized with the owner's Developer ID (the owner's go-ahead, 2026-12-01). To
   decide: the updater's signing key. The icon (original, `launcher/icon.swift`): "EV" over "NOVA" in
   silver, with "NATIVE" small on the planet, at the owner's word (2026-12-01).

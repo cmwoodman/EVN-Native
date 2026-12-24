@@ -1,4 +1,4 @@
-//! Plug-ins as players bring them, made into EVN-Native's `.evn` (docs/PLAN.md, M5: "converts the
+//! Plug-ins as players bring them, made into EVN-Native's `.evn` (docs/PLAN.md, the beta's plug-ins: "converts the
 //! simple formats players bring"): a Windows `.rez`, a `.zip` (of `.rez` files, or of Mac files with
 //! their `._` forks), BinHex (`.hqx`) or MacBinary (`.bin`). The same steps as the batch converter
 //! (crates/evn-convert) for one download, with nothing to run: StuffIt and the like stay unopened.

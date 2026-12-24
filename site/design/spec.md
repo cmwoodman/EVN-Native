@@ -172,7 +172,7 @@ All in [mockup/site.css](mockup/site.css).
 | Status | `.status.<name>` | a dot and a word | see above |
 | Tile | `.tile` | an outfitter grid cell: sprite on black, name, status, size | grid lines `#404040`; selected gets a 2 px accent frame and glow; missing is greyed |
 | List | `.list` | the mission BBS list | selected row in the accent's dim colour |
-| Bars | `.bar` | the status bar's shield, armour and fuel | archive progress, milestones, a plug-in's changes |
+| Bars | `.bar` | the status bar's shield, armour and fuel | archive progress, a plug-in's changes |
 | Readout | `.readout` | the shipyard's spec sheet | label in small capitals, value beside it |
 | Viewport | `.viewport` | a window onto space | holds sprites; a few fixed stars |
 | Sprite | `.spr`, `data-ship`, `data-f` | one ship, at a heading or turning | `data-f` is a heading in degrees; `.spin` turns it, stopped for reduced motion |
@@ -442,8 +442,8 @@ hiding them on the page (they stay in the readme inside the download).
 
 ## The porting tracker
 
-Asked for by the owner: how far each game's plug-ins are made to work with Nova's engine (M5). It's
-on the home page, below *Where it stands*; M5's line and the news link to it.
+Asked for by the owner: how far each game's plug-ins are made to work with Nova's engine (part of the
+beta). It's on the home page, below *Where it stands*; the beta's line and the news link to it.
 
 - **One bar per game:** EV Nova plug-ins → `.evn`; EV plug-ins → `.ev`, for EV Classic for Nova;
   EV Override plug-ins → `.evo`, for EV Override for Nova. Each shows done of total and its

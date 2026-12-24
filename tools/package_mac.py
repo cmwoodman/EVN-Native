@@ -1,4 +1,4 @@
-"""EV Nova.app (M4): the launcher, Universal (Apple silicon and Intel), with the game host inside it.
+"""EV Nova.app: the launcher, Universal (Apple silicon and Intel), with the game host inside it.
 
   python3 tools/package_mac.py [--sdl-framework DIR] [--sign IDENTITY | --adhoc] [--notarize PROFILE]
 
