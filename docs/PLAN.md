@@ -1477,6 +1477,15 @@ Started at the owner's word ("Jump to m4"), with the alpha's Mac pilot still ope
   Mac's launcher is unchanged but for the version. Made as a draft (pinned to `2d05738`) that CI and
   the Mac filled, then published; the run the tag started was canceled, as it would only rebuild
   the same files.
+- **Released 0.2** at the owner's word (2026-12-24, "Yep build it", "Let's publish as 0.2"):
+  [v0.2.0](https://github.com/tagban/EVN-Native/releases/tag/v0.2.0), the latest, from `3dae90b`.
+  `EV-Nova-0.2.0-mac.zip` is notarized (submission `e1419b8b-04ee-4fc9-bc5c-b746774b3b8d`, no issues;
+  SHA-256 `29b94037fb893d2a…`); the Windows installer, AppImage and `.deb` are from run 51676008618, and
+  the release's notes give all four checksums. New since 0.1.2: it asks before every download and pins
+  what may be downloaded, the source and checksums on the first screen, CE r5, the plug-ins row at the
+  menu's bottom. Checked with the packaged Mac app: the game made from r5 and from r4, and both played
+  (new pilot, landing, shipyard, Trade Center, saving); 0.1.2's update check offers it. A release's
+  files must not change once its checksums are out, so the run the tag started was canceled again.
 
 Not yet, against the launcher's row:
 - **The launcher's own updates:** done the owner's way (2026-12-01, "set updates to look at the
