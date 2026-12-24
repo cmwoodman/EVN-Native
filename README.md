@@ -229,6 +229,25 @@ python3 tools/build.py module     # the module from build/gen's objects (build/e
 EVN_MODULE=../../build/ev_game.dylib ../../build/ev-host "EV Nova"    # from generated/run, like build/boot
 ```
 
+### What the launcher downloads, and what checks it
+
+No program or game file is downloaded until the player says so, on a screen that gives the file's address,
+size and checksum. What may be downloaded is fixed when the launcher is built: a file whose checksum differs is
+deleted, and nothing online can name another file or another checksum.
+
+| What | From | When | Checked against |
+| --- | --- | --- | --- |
+| EV Nova Community Edition | escape-velocity.games, else our copy on files.evedit.net | **Download it** | SHA-256 and MD5 in the launcher ([mirror.json](launcher/mirror.json)); then its `EV Nova.exe` against [meta/builds.json](meta/builds.json) |
+| EV Override, EV Classic | the same | picking the edition, then **Download it** | SHA-256 and MD5 in the launcher |
+| zig, a C compiler, when the computer has none | ziglang.org | **Make the game** (on a Mac, **Download zig instead**), then **Download it** | SHA-256 in the launcher ([setup.rs](launcher/src-tauri/src/setup.rs)) |
+| A plug-in from the archive | files.evedit.net | its **Install** or **Update** button | the size and SHA-256 in evedit.net's own list, which is not in the launcher |
+
+Plug-ins are the exception: the archive grows between launcher releases, so their checksums come from evedit.net.
+They're game data. The launcher unpacks and converts them, and never runs a program from one.
+
+On its own, the launcher asks GitHub whether there's a newer version (at most every 12 hours; it only shows a
+link), and, while there's no game yet, asks escape-velocity.games for the zip's size and date.
+
 The launcher, from a terminal, without its window (`EV_LAUNCHER_DATA` keeps a test away from the app's own
 data folder):
 

@@ -225,6 +225,15 @@ so getting a fresh copy and rebuilding it costs little.
      reference; what the launcher can ask the site without downloading is the file's size and date,
      and the screen says whether those still agree. A zip whose `EV Nova.exe` isn't a build in
      `meta/` is refused before anything is replaced.
+   - **Nothing is downloaded without asking, or without a check of its own** (2026-12-24, after a
+     player said an app shouldn't download whatever it wants). Before, evedit.net's list gave both a
+     file's address and its checksum, and ziglang.org's index both for zig, so whoever held the site
+     could have changed the file; and picking an edition, or *Make the game* on Windows and Linux,
+     started a download at once. Now the checksums for CE, the TCs and zig (0.16.0, all six
+     platforms) are in the launcher, and an *ask* screen gives the address, size and checksum before
+     the TCs and zig. README's *What the launcher downloads* says it for players. Still open: the
+     archive's list isn't signed, so a plug-in's checksum is evedit.net's word; signing it needs a
+     key of the owner's, kept off the server.
    - **CE r5** came out on 2026-12-11 (GitHub gives its SHA-256, `ea4d3eb8ce78f950…`);
      escape-velocity.games still has r4. The launcher needs a discovery run on r5 before it can use it.
    - **A mirror on our R2** (asked for 2026-12-01): CE's zip and the TCs (*EV Classic for Nova*,
@@ -234,8 +243,9 @@ so getting a fresh copy and rebuilding it costs little.
      (`{"format": 1, "files": [{"id", "name", "kind": "game" | "tc", "file", "size", "sha256",
      "urls"}]}`, `urls` in the order to try: download.escape-velocity.games first, then the mirror),
      published at `evedit.net/archive/mirror.json` and `files.evedit.net/mirror/mirror.json`. The
-     launcher ships its own copy as the fallback when both are down, refreshes it with index.json,
-     tries each URL in turn, and checks size and SHA-256 whichever one answers. The website
+     launcher ships its own copy, which alone says which files there are and their checksums; the
+     published one, fetched when a download is asked for, can only add addresses on those two sites.
+     It tries each URL in turn, and checks size, SHA-256 and MD5 whichever one answers. The website
      session's `tools/mirror.py` writes the list and uploads (not yet: it waits on rclone, the R2
      token and the DreamHost SSH key).
 2. **Make the game.** Translate the exe (seconds), then compile the C into a module

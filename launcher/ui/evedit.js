@@ -407,7 +407,7 @@ async function openArchive(again) {
   $("ar-about").textContent =
     archive.items.length && !theirs.includes(archive.current)
       ? `From evedit.net's archive. These are ${theirs.join(" and ")} plug-ins, and you're playing ${archive.current}: installing one puts it in ${theirs.length > 1 ? "its edition's" : theirs[0] + "'s"} plug-ins.`
-      : "From evedit.net's archive. Installing one puts it in your plug-ins, chosen.";
+      : "From evedit.net's archive. Installing one downloads it, checks it against the archive's SHA-256, and puts it in your plug-ins, chosen.";
   $("ar-notes").hidden = !archive.notes.length;
   $("ar-notes").textContent = archive.notes.join(" ");
   drawArchive();
@@ -446,7 +446,7 @@ function drawArchive() {
           await after(`"${it.name}" is in ${r.edition}'s plug-ins as "${r.file}", chosen.` + (r.converted ? " It was made into an .evn first." : ""));
         }, { busy: "Installing…", say });
     add(list, 
-      h("div", { class: "ar-item", title: it.description || "" },
+      h("div", { class: "ar-item", title: [it.description, it.path && `From files.evedit.net/${it.path}`, it.sha256 && `SHA-256 ${it.sha256}`].filter(Boolean).join("\n\n") },
         h("div", { class: "ar-main" },
           h("div", {},
             h("b", { text: it.name }),
