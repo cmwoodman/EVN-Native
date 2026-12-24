@@ -1,0 +1,21 @@
+# M3 check: land, leave and save. Run it after tests/m3-shipyard.txt, with the same home: it enters
+# the ship with that pilot, lands at Earth, opens the Trade Center, leaves (the date moves on and the
+# game saves) and goes back to the menu, which shows the pilot's new date. For r4, make the pilot with
+# a plug-in without --ship-movie, or let m3-shipyard.txt crash in the shipyard: the pilot is saved by then.
+1000 click 512 384
+16000 shot sv0-menu.png       # the pilot tests/m3-shipyard.txt made
++100 click 622 438            # Enter Ship
++3000 click 512 384           # the intro's pages, while the pilot has never landed
++3000 click 512 384
++3000 click 512 384
++4000 key l
++200 key a 6000
++6200 key l                   # land
++9000 click 278 551           # Trade Center
++2000 shot sv1-trade.png
++200 key Escape
++1000 click 746 593           # Leave
++4000 shot sv2-space.png
++200 key Escape
++2500 shot sv3-menu.png
++200 quit

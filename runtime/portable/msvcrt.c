@@ -6,8 +6,8 @@
  * Every function here is cdecl: the caller pops the arguments (RETC). Guest memory is reached
  * through the guest window; strings are code page 1252, as the guest sees them.
  *
- * Imported data (_iob, __initenv) is not called but read: msvcrt_bind() points those import slots
- * at guest memory once the image is mapped. */
+ * Imported data (_iob, __initenv, __mb_cur_max) is not called but read: msvcrt_bind() points those
+ * import slots at guest memory once the image is mapped. */
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -391,6 +391,13 @@ static void sh_memcmp(Guest* g) { RETC((uint32_t)memcmp(GUEST_PTR(ARG(0)), GUEST
 static void sh_strlen(Guest* g) { RETC((uint32_t)strlen(ARGS(0))); }
 static void sh_strcmp(Guest* g) { RETC((uint32_t)strcmp(ARGS(0), ARGS(1))); }
 static void sh_strncmp(Guest* g) { RETC((uint32_t)strncmp(ARGS(0), ARGS(1), ARG(2))); }
+static void sh_wcslen(Guest* g)
+{
+    uint32_t n = 0;
+    while (rd16(ARG(0) + 2 * n))
+        ++n;
+    RETC(n);
+}
 static void sh__strdup(Guest* g) { RETC(ARG(0) ? gheap_strdup(ARGS(0)) : 0); }
 static void sh__ismbblead(Guest* g) { RETC(0); } /* code page 1252 has no lead bytes */
 
@@ -425,12 +432,36 @@ static void sh_strtoul(Guest* g)
     RETC((uint32_t)(v > 0xFFFFFFFFul ? 0xFFFFFFFFul : v));
 }
 
+static void sh_atoi(Guest* g) { RETC((uint32_t)(int32_t)strtol(ARGS(0), NULL, 10)); }
+
 /* atof: a double, returned in st(0) */
 static void sh_atof(Guest* g)
 {
     double v = atof(ARGS(0));
     fpush(g, v);
     RETC(g->eax);
+}
+
+/* --- the locale: always "C" --------------------------------------------------------------------
+ * CE r5's printf is MinGW's own, translated with the rest: it asks the C library for the decimal
+ * point, the longest character and an error's text. */
+static uint32_t g_locale_name, g_lconv, g_strerror, g_mb_cur_max;
+
+/* setlocale(category, name): NULL asks, and "" (the system's) and "C" are what it already is;
+ * another locale isn't had */
+static void sh_setlocale(Guest* g)
+{
+    const char* want = ARG(1) ? ARGS(1) : "";
+    RETC(!*want || !strcmp(want, "C") ? g_locale_name : 0);
+}
+
+/* struct lconv: ten strings, then eight chars that say "not set" (CHAR_MAX) in the C locale */
+static void sh_localeconv(Guest* g) { RETC(g_lconv); }
+
+static void sh_strerror(Guest* g)
+{
+    snprintf((char*)GUEST_PTR(g_strerror), 128, "%s", strerror((int)ARG(0)));
+    RETC(g_strerror);
 }
 
 /* _splitpath(path, drive, dir, fname, ext): each output optional */
@@ -594,6 +625,13 @@ static void sh_printf(Guest* g)
     RETC((uint32_t)len);
 }
 
+/* _write(fd, data, n): stdout and stderr only, as the FILE objects */
+static void sh__write(Guest* g)
+{
+    int fd = (int)ARG(0);
+    RETC((uint32_t)write_stream(fd == 1 || fd == 2 ? g_iob + 32 * (uint32_t)fd : 0, GUEST_PTR(ARG(1)), ARG(2)));
+}
+
 static void sh_fprintf(Guest* g)
 {
     char* s = format_all(ARG(1), g->esp + 12);
@@ -660,6 +698,11 @@ static const ShimDef MSVCRT[] = {
     { "msvcrt.dll", "strtol", sh_strtol },
     { "msvcrt.dll", "strtoul", sh_strtoul },
     { "msvcrt.dll", "atof", sh_atof },
+    { "msvcrt.dll", "atoi", sh_atoi },
+    { "msvcrt.dll", "wcslen", sh_wcslen },
+    { "msvcrt.dll", "setlocale", sh_setlocale },
+    { "msvcrt.dll", "localeconv", sh_localeconv },
+    { "msvcrt.dll", "strerror", sh_strerror },
     { "msvcrt.dll", "_strdup", sh__strdup },
     { "msvcrt.dll", "_ismbblead", sh__ismbblead },
     { "msvcrt.dll", "_splitpath", sh__splitpath },
@@ -674,6 +717,7 @@ static const ShimDef MSVCRT[] = {
     { "msvcrt.dll", "fputc", sh_fputc },
     { "msvcrt.dll", "fputs", sh_fputs },
     { "msvcrt.dll", "fwrite", sh_fwrite },
+    { "msvcrt.dll", "_write", sh__write },
     { NULL, NULL, NULL },
 };
 
@@ -695,6 +739,16 @@ void msvcrt_bind(const char* exe_guest_path)
     g_envp = gheap_alloc(4, 1); /* an empty environment */
     g_initenv = gheap_alloc(4, 1);
     wr32(g_initenv, g_envp);
+    g_locale_name = gheap_strdup("C");
+    g_strerror = gheap_alloc(128, 1);
+    g_mb_cur_max = gheap_alloc(4, 1);
+    wr32(g_mb_cur_max, 1);
+    g_lconv = gheap_alloc(48, 1);
+    uint32_t point = gheap_strdup("."), none = gheap_strdup("");
+    for (uint32_t i = 0; i < 10; ++i)
+        wr32(g_lconv + 4 * i, i ? none : point);
+    memset(GUEST_PTR(g_lconv + 40), 127, 8);
     pe_bind_import(rt_image_base, "msvcrt.dll", "_iob", g_iob);
+    pe_bind_import(rt_image_base, "msvcrt.dll", "__mb_cur_max", g_mb_cur_max);
     pe_bind_import(rt_image_base, "msvcrt.dll", "__initenv", g_initenv);
 }

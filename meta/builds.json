@@ -9,6 +9,15 @@
       "meta": "EV_Nova.ce-r4.meta.json",
       "patches": "EV_Nova.ce-r4.patches.json",
       "hooks": []
+    },
+    {
+      "label": "ce-r5",
+      "name": "EV Nova Community Edition r5",
+      "exe": "EV Nova.exe",
+      "sha256": "49fef6fc32e64436a3000341f7c0779397cc3312591c04fc736435fb0fbcaaee",
+      "meta": "EV_Nova.ce-r5.meta.json",
+      "patches": "EV_Nova.ce-r5.patches.json",
+      "hooks": []
     }
   ]
 }

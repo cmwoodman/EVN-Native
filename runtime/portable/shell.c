@@ -40,7 +40,10 @@
 #include "vfile.h"
 #include "vfs.h"
 
-#define CE_R4 0x67101812u /* rt_image_timestamp of EV Nova.exe, Community Edition r4 */
+/* rt_image_timestamp of EV Nova.exe, Community Edition. The addresses in this file are the original
+ * game's code and data, which CE's releases patch but don't move: the same in both. */
+#define CE_R4 0x67101812u
+#define CE_R5 0x6B1B5721u
 
 enum
 {
@@ -2019,9 +2022,9 @@ static float read_ui_scale(const char* game_guest)
 
 void shell_init(const char* game_guest, int argc, char** argv)
 {
-    if (rt_image_timestamp != CE_R4)
+    if (rt_image_timestamp != CE_R4 && rt_image_timestamp != CE_R5)
     {
-        rt_log("[shell] not Community Edition r4: no side panel or buttons\n");
+        rt_log("[shell] not Community Edition r4 or r5: no side panel or buttons\n");
         return;
     }
     sh.on = 1;

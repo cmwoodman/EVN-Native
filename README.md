@@ -22,7 +22,7 @@ Later: a documented plug-in format, and **EV Edit** ([evedit.net](https://evedit
 Windows, macOS and Linux. See *Plug-in files, documented, and EV Edit* in the plan.
 
 What runs today, on macOS:
-- The whole of `EV Nova.exe` (CE r4), translated to C. None of its x86 code is run.
+- The whole of `EV Nova.exe` (CE r4 or r5), translated to C. None of its x86 code is run.
 - Stand-ins for the Windows APIs it calls, written for this project:
   - kernel32, user32, the registry and files
   - GDI and DirectDraw, in software
@@ -57,6 +57,7 @@ What runs today, on macOS:
 | Build | `EV Nova.exe` SHA-256 | What it is |
 | --- | --- | --- |
 | `ce-r4` | `4fd5d9b4b98a0ea8ae479a582e0c353f30d75cb86816d1435cedaf591ceaef32` | EV Nova Community Edition r4: EV Nova 1.0.10 plus CE's patches, linked 2024-10-16 |
+| `ce-r5` | `49fef6fc32e64436a3000341f7c0779397cc3312591c04fc736435fb0fbcaaee` | EV Nova Community Edition r5, linked 2026-12-11: more shots, explosions and smoke at once, 2 GB for data files, shipyard movies that play |
 
 ## What you need
 
@@ -64,8 +65,8 @@ What runs today, on macOS:
 - Xcode's clang, a version with `#embed`. Apple clang 21 is what's used.
 - Rust (stable), Python 3, and SDL3 from Homebrew (`brew install sdl3`).
 - For discovery only: Ghidra 11.3.x (it needs Jython; Ghidra 12 has only PyGhidra) and JDK 21.
-- EV Nova Community Edition r4, the Windows version (on a Mac or Linux too: its `EV Nova.exe` is what gets
-  translated). It's free from <https://escape-velocity.games/>. Unzip it under `inputs/` (gitignored).
+- EV Nova Community Edition r4 or r5, the Windows version (on a Mac or Linux too: its `EV Nova.exe` is what
+  gets translated). Unzip it under `inputs/` (gitignored). r4 is free from <https://escape-velocity.games/>:
 
   | | |
   | --- | --- |
@@ -73,7 +74,14 @@ What runs today, on macOS:
   | SHA-256 | `cc6a126de619a12c5ecbdc0ff482e66f7631901625eb6798579ac6704f4871fe` |
   | MD5 | `c854b39bb91c32b7126b97f408a07e4b` |
 
-  The checksums were taken here, from that file: the site publishes none.
+  The checksums were taken here, from that file: the site publishes none. r5 is on GitHub, which gives its
+  SHA-256:
+
+  | | |
+  | --- | --- |
+  | File | <https://github.com/ev-community/EV-Nova-CE/releases/download/r5/EV_Nova_Community_Edition.zip>, 87,980,928 bytes |
+  | SHA-256 | `ea4d3eb8ce78f950575a9324d87d839bdc7a9bbaf7e273e57383f47ebf48d25c` |
+  | MD5 | `9fa0bca3fdfa6f9876560918e951b91e` |
 
 ## Discovery
 
@@ -87,8 +95,8 @@ What it does:
 - Leaves its reports in `generated/discovery/<build>/ev_nova/`.
 
 If a gate fails (decode conflicts, data decoded as code, unaudited switches), read the reports, add verdicts to
-`discovery/verdicts.py`, and rerun with `--reuse`. The CE r4 metadata is already committed, so this step is needed
-only for a new build of the exe.
+`discovery/verdicts.py`, and rerun with `--reuse`. The metadata for CE r4 and r5 is already committed, so this
+step is needed only for a new build of the exe.
 
 The CE exe has two code sections: the original game's `.text`, and CE's `.p_text` (petool links the patches' code
 there, at `0x871000`). `discovery/codeblocks.py` gives the scripts both, and the metadata's `code` list carries both
@@ -101,10 +109,12 @@ cargo build --release -p ev-recomp
 target/release/ev-recomp recomp --meta meta/EV_Nova.ce-r4.meta.json --image generated/images/ce-r4/EV_Nova.exe --retail generated/images/ce-r4/EV_Nova.exe --out generated/c --all --stats --patches meta/EV_Nova.ce-r4.patches.json
 ```
 
-This takes about 3 seconds and writes about 190 MB of C, in 13 files.
+For r5, put `ce-r5` for `ce-r4` throughout. This takes about 3 seconds and writes about 190 MB of C
+(r5: 225 MB), in 13 files.
 [meta/EV_Nova.ce-r4.patches.json](meta/EV_Nova.ce-r4.patches.json) holds our few changes to CE's own
-instructions, each with its reason (the title's flames at 6 frames a second, not 12); the recompiler
-checks each against the bytes it replaces.
+instructions, each with its reason (the title's flames at 6 frames a second, not 12), and
+[meta/EV_Nova.ce-r5.patches.json](meta/EV_Nova.ce-r5.patches.json) the same ones for r5; the recompiler checks
+each against the bytes it replaces.
 
 ## Building and running the boot test
 
@@ -199,7 +209,9 @@ plays EV Classic for Nova, [tests/m3-ev-override.txt](tests/m3-ev-override.txt) 
 [tests/m3-nova.txt](tests/m3-nova.txt) lands in Nova, and [tests/m3-combat.txt](tests/m3-combat.txt)
 and [tests/m3-fight.txt](tests/m3-fight.txt) fight, [tests/m3-board.txt](tests/m3-board.txt) boards a
 disabled ship, [tests/m3-gamble.txt](tests/m3-gamble.txt) bets on a race in the bar and plays its
-movie, and [tests/m3-mission.txt](tests/m3-mission.txt)
+movie, [tests/m3-shipyard.txt](tests/m3-shipyard.txt) plays a ship's movie in the shipyard (r5 only: r4 crashes
+there), [tests/m3-save.txt](tests/m3-save.txt) lands, leaves and saves,
+and [tests/m3-mission.txt](tests/m3-mission.txt)
 plays Nova's first mission from offer to completion: `python3 tools/traffic_plugin.py` makes them a
 test plug-in that starts a new pilot in a system with only one kind of ship about (each script's
 header gives the options).

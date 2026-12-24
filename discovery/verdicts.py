@@ -8,6 +8,8 @@
 BUILDS = {
     # EV Nova.exe, EV Nova Community Edition r4 (EV Nova 1.0.10 + CE patches, petool), linked 2024-10-16
     0x67101812: 'ce-r4',
+    # EV Nova.exe, EV Nova Community Edition r5, linked 2026-12-11
+    0x6b1b5721: 'ce-r5',
 }
 
 # NOT_CODE: false function starts (data records decoded as code, or aligned starts inside a real
@@ -27,6 +29,22 @@ VERDICTS = {
             0x004b8612: 1,  # mov eax,[esp+0x48]; test eax,eax; ja 0x4b8647; table 0x56dc9c
             0x004d048f: 1,  # mov ecx,[edi]; sub ecx,4; test ecx,ecx; ja 0x4d03b7; table 0x56f264
             0x004ffcdb: 1,  # mov edx,[ebx]; sub edx,2; test edx,edx; ja 0x4ffcf3; table 0x570b4c
+        },
+    },
+    ('ev_nova', 'ce-r5'): {
+        'NOT_CODE': [],
+        'REDECODE': [],
+        'CLEAR': [],
+        'NO_FALLTHROUGH': [],
+        'KEEP': [],
+        'SWITCHES': {
+            # the same three one-case switches as r4: CE's r5 patches don't touch them
+            0x004b8612: 1,  # mov eax,[esp+0x48]; test eax,eax; ja 0x4b8647; table 0x56dc9c
+            0x004d048f: 1,  # mov ecx,[edi]; sub ecx,4; test ecx,ecx; ja 0x4d03b7; table 0x56f264
+            0x004ffcdb: 1,  # mov edx,[ebx]; sub edx,2; test edx,edx; ja 0x4ffcf3; table 0x570b4c
+            # CE's MinGW thread library: the guard compares a byte in memory, which SwitchAudit
+            # doesn't read. Six cases; the table's next entry is another switch's.
+            0x00881994: 6,  # cmp byte [eax+ebx+0x48],5; ja 0x881a14; movzx eax,byte [...]; table 0x8971d4
         },
     },
 }

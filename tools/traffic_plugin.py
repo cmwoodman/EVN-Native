@@ -4,7 +4,7 @@ game data in git), in an edition folder under generated/ as the player's ~/EV No
 
     python3 tools/traffic_plugin.py [--ship Leviathan] [--system Kania] [--count 4] [--ai 1]
         [--govt -1 | --derelict] [--start-ship "Fed Patrol Boat"] [--start-speed 120] [--inertialess] [--still]
-        [--empty | --stellars Earth,Mars]
+        [--empty | --stellars Earth,Mars] [--ship-movie "Race 1.mov"]
         [--home generated/home-combat]
         [--edition "EV Nova"]
         [--game "generated/run/EV Nova"] [--data "<a TC>/Nova Files"]
@@ -26,6 +26,9 @@ game data in git), in an edition folder under generated/ as the player's ~/EV No
   with --start-ship, in that ship (to fight with more than the Shuttle's one Light Blaster);
   --start-speed caps its top speed, and --inertialess makes it stop when the thrust stops (the
   shïp flag), so a script can stop by a target and board it.
+
+--ship-movie gives every shïp that movie (its MovieFile: a file in Nova Files or the plug-ins), which
+the shipyard plays in place of the picture of the ship chosen; Nova's own ships have none.
 
 --ship, --start-ship and --system take an ID or a name (the first match, ignoring case). The system defaults to
 the default chär's first starting system. The edition's Pilots is emptied and its edition.json
@@ -104,6 +107,7 @@ def main():
     ap.add_argument('--crew', type=int, help="the ship's crew (fewer makes it easier to capture; 0 can't be boarded)")
     ap.add_argument('--empty', action='store_true', help='no planets or stations in the system')
     ap.add_argument('--stellars', help='keep only these planets and stations (IDs or names, commas between)')
+    ap.add_argument('--ship-movie', help='the movie the shipyard plays for every ship')
     a = ap.parse_args()
 
     res = load(a.data or os.path.join(a.game, 'Nova Files'))
@@ -172,6 +176,18 @@ def main():
         if a.inertialess:
             struct.pack_into('>H', sd, 98, struct.unpack_from('>H', sd, 98)[0] | 0x0040)
         out.append(('shïp'.encode('mac_roman'), mine, ships[mine][0], bytes(sd)))
+    if a.ship_movie:
+        movie = a.ship_movie.encode('mac_roman')
+        if len(movie) > 31:
+            raise SystemExit('the movie\'s name is too long (31 characters at most)')
+        done = {rid: i for i, (code, rid, _, _) in enumerate(out) if code == 'shïp'.encode('mac_roman')}
+        for rid in sorted(ships):
+            name, data = out[done[rid]][2:] if rid in done else ships[rid]
+            entry = ('shïp'.encode('mac_roman'), rid, name, data[:1710] + movie.ljust(32, b'\0') + data[1742:])
+            if rid in done:
+                out[done[rid]] = entry
+            else:
+                out.append(entry)
     for rid in sorted(chars):
         c = bytearray(chars[rid][1])
         struct.pack_into('>4h', c, 6, syst, syst, syst, syst)

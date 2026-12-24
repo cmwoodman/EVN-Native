@@ -177,6 +177,15 @@ static void sh_GetModuleHandleW(Guest* g)
     delegate(g, "kernel32.dll", "GetModuleHandleA");
 }
 
+static void sh_LoadLibraryW(Guest* g)
+{
+    char n[260];
+    narrow(ARG(0), n, sizeof n);
+    put_str(scratch(), 1024, n);
+    wr32(g->esp + 4, scratch());
+    delegate(g, "kernel32.dll", "LoadLibraryA");
+}
+
 /* GetModuleFileNameW(module, buf, n): the A answer, widened */
 static void sh_GetModuleFileNameW(Guest* g)
 {
@@ -471,6 +480,7 @@ static const ShimDef EVN_MISC[] = {
     { "kernel32.dll", "GetTempPathA", sh_GetTempPathA },
     { "kernel32.dll", "SearchPathA", sh_SearchPathA },
     { "kernel32.dll", "GetModuleHandleW", sh_GetModuleHandleW },
+    { "kernel32.dll", "LoadLibraryW", sh_LoadLibraryW },
     { "kernel32.dll", "GetModuleFileNameW", sh_GetModuleFileNameW },
     { "kernel32.dll", "GetProcessAffinityMask", sh_GetProcessAffinityMask },
     { "kernel32.dll", "SetProcessAffinityMask", sh_SetProcessAffinityMask },

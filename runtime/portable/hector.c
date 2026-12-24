@@ -12,7 +12,7 @@
  * its own Captain Hector makes tools/hector.py write nothing, so there is nothing here to spawn.
  *
  * EVN_HECTOR: off, always, or N (a 1-in-N chance per system entry; default HECTOR_CHANCE).
- * The addresses are CE r4's (meta/EV_Nova.ce-r4.meta.json's build). */
+ * The addresses are CE r4's and r5's: both have the original code in the same place. */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

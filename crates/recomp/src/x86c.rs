@@ -762,6 +762,15 @@ impl<'a> FunctionTranslator<'a> {
                 with_pro!(vec![format!("{{ uint32_t v = {}; zf = v == 0; if (v) {{ unsigned i; {} {} }} }}",
                                        self.rd(ins, s, None)?, lp, self.wr(d, "i")?)]);
             }
+            // GCC's `rep bsf` for a count of trailing zeros, which only an old CPU runs as bsf
+            "tzcnt" => {
+                let (d, s) = ops2(ops)?;
+                if bits_of(d) != 32 {
+                    return unsup("16-bit tzcnt");
+                }
+                with_pro!(vec![format!("{{ uint32_t v = {}; unsigned i; for (i = 0; i < 32 && !((v >> i) & 1u); i++) ; cf = v == 0; zf = i == 0; {} }}",
+                                       self.rd(ins, s, None)?, self.wr(d, "i")?)]);
+            }
             "bswap" => {
                 let d = ops1(ops)?;
                 let b = self.rd(ins, d, None)?;
@@ -1185,6 +1194,11 @@ impl<'a> FunctionTranslator<'a> {
                 return Ok(simple.iter().map(|s| s.to_string()).collect());
             }
             _ => {}
+        }
+        // FCMOVcc: DA C0..DF b, e, be, u; DB C0..DF their opposites
+        if matches!(op, 0xDA | 0xDB) && reg < 4 {
+            let c = ["cf", "zf", "(cf || zf)", "pf"][reg as usize];
+            return Ok(vec![format!("if ({}{}) {{ ST(0) = ST({}); }}", if op == 0xDB { "!" } else { "" }, c, i)]);
         }
         if op == 0xDA && modrm == 0xE9 {
             return Ok(vec!["fcom(g, ST(0), ST(1)); fpop(g); fpop(g);".into()]);

@@ -448,6 +448,7 @@ static int wide_to_cp(uint32_t cp, uint16_t w)
 static void sh_GetACP(Guest* g) { RET(1252, 0); }
 static void sh_GetOEMCP(Guest* g) { RET(437, 0); }
 static void sh_IsValidCodePage(Guest* g) { RET(1, 1); }
+static void sh_IsDBCSLeadByteEx(Guest* g) { RET(0, 2); } /* no code page here has lead bytes */
 
 static void sh_GetCPInfo(Guest* g)
 {
@@ -815,6 +816,7 @@ static const ShimDef K32[] = {
     { "kernel32.dll", "GetACP", sh_GetACP },
     { "kernel32.dll", "GetOEMCP", sh_GetOEMCP },
     { "kernel32.dll", "IsValidCodePage", sh_IsValidCodePage },
+    { "kernel32.dll", "IsDBCSLeadByteEx", sh_IsDBCSLeadByteEx },
     { "kernel32.dll", "GetCPInfo", sh_GetCPInfo },
     { "kernel32.dll", "MultiByteToWideChar", sh_MultiByteToWideChar },
     { "kernel32.dll", "WideCharToMultiByte", sh_WideCharToMultiByte },
