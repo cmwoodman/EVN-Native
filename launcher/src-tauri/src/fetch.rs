@@ -1,9 +1,9 @@
 //! Downloads: EV Nova Community Edition and the TCs, from the list in mirror.json (docs/PLAN.md, *The
 //! launcher*): each file's addresses in the order to try (escape-velocity.games first, then our
-//! mirror on files.evedit.net), its size and SHA-256, checked whichever address answers. The launcher
-//! ships a copy of the list and refreshes it when it can.
+//! mirror on files.evedit.net), its size and checksums, checked whichever address answers. The list the
+//! launcher ships with says which files those are; the one on evedit.net can only add addresses.
 
-use crate::setup::{hex, identify, normalize_game_folder, Env, GameBuild, NO_EXE};
+use crate::setup::{hex, identify, normalize_game_folder, Env, GameBuild, Offer, NO_EXE};
 use md5::Md5;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -35,6 +35,12 @@ pub struct MirrorFile {
     #[serde(default)]
     pub modified: String,
     pub urls: Vec<String>,
+}
+
+impl MirrorFile {
+    pub fn offer(&self) -> Offer {
+        Offer { name: self.name.clone(), url: self.urls.first().cloned().unwrap_or_default(), size: self.size, sha256: self.sha256.clone(), md5: self.md5.clone() }
+    }
 }
 
 /// A file as it came: where from, and its checksums, worked out from its own bytes.
@@ -95,28 +101,27 @@ fn read_list(p: &Path) -> Option<Vec<MirrorFile>> {
     serde_json::from_value(v["files"].clone()).ok()
 }
 
-/// The list: the newest one fetched (<data>/mirror.json), else the one the launcher shipped with. A
-/// fetched list from before versions and MD5s gets them from the shipped one, for the same bytes.
+/// Where the launcher takes the game and the TCs from: the original site, and our mirror of it.
+const HOSTS: &[&str] = &["https://download.escape-velocity.games/", "https://files.evedit.net/"];
+
+/// The files the launcher may download: those of the list it shipped with, known by the checksums in
+/// it. The list on evedit.net can only add addresses for the same bytes, on the same sites: it can't
+/// bring in another file, or say what a file's checksum should be. A new file takes a new launcher.
 pub fn list(app: &dyn Env, shipped: &Path) -> Vec<MirrorFile> {
-    let ours = read_list(shipped).unwrap_or_default();
-    let Some(mut files) = app.data_dir().ok().and_then(|d| read_list(&d.join("mirror.json"))) else { return ours };
-    for f in &mut files {
-        if let Some(o) = ours.iter().find(|o| o.sha256 == f.sha256) {
-            if f.version.is_empty() {
-                f.version = o.version.clone();
-            }
-            if f.md5.is_empty() {
-                f.md5 = o.md5.clone();
-            }
-            if f.modified.is_empty() {
-                f.modified = o.modified.clone();
+    let mut ours = read_list(shipped).unwrap_or_default();
+    let online = app.data_dir().ok().and_then(|d| read_list(&d.join("mirror.json"))).unwrap_or_default();
+    for f in &mut ours {
+        for url in online.iter().filter(|o| o.sha256 == f.sha256).flat_map(|o| &o.urls) {
+            if HOSTS.iter().any(|h| url.starts_with(h)) && !f.urls.contains(url) {
+                f.urls.push(url.clone());
             }
         }
     }
-    files
+    ours
 }
 
-/// Fetches the list again (quietly: the saved or shipped one stays when both addresses fail).
+/// Fetches the list again, for its addresses, when the player has asked for a download (the saved or
+/// shipped one stays when both addresses fail).
 pub fn refresh(app: &dyn Env) {
     for url in LIST_URLS {
         let Ok(resp) = ureq::get(url).timeout(std::time::Duration::from_secs(10)).call() else { continue };
@@ -173,6 +178,9 @@ pub fn download(app: &dyn Env, cancel: &AtomicBool, f: &MirrorFile, dest: &Path,
                 break Err(format!("{}: {e}", part.display()));
             }
             got += n as u64;
+            if got > f.size {
+                break Err(format!("{url}: bigger than the {} bytes it should be", f.size));
+            }
             if shown.elapsed().as_millis() >= 100 {
                 shown = std::time::Instant::now();
                 let frac = if f.size > 0 { got as f64 / f.size as f64 } else { 0.0 };
@@ -303,22 +311,35 @@ mod tests {
         let _ = fs::remove_dir_all(&app.0);
     }
 
-    /// The list on evedit.net from before MD5s doesn't take them off the screen, but another file's
-    /// checksum is never shown for the listed one.
+    /// What evedit.net's list may do: add an address, on the sites we use, for a file the launcher
+    /// already knows. Not a new checksum, not another site, not a file of its own.
     #[test]
-    fn an_older_list_gets_its_md5_from_the_shipped_one() {
-        let app = here("older");
+    fn the_online_list_cant_change_what_is_downloaded() {
+        let app = here("online");
         let ours = list(&app, &shipped());
-        let mut old: serde_json::Value = serde_json::from_str(&fs::read_to_string(shipped()).unwrap()).unwrap();
-        for f in old["files"].as_array_mut().unwrap() {
-            f.as_object_mut().unwrap().remove("md5");
-            f.as_object_mut().unwrap().remove("version");
-        }
-        old["files"][1]["sha256"] = serde_json::json!("0".repeat(64));
-        fs::write(app.0.join("mirror.json"), old.to_string()).unwrap();
+        let mut on: serde_json::Value = serde_json::from_str(&fs::read_to_string(shipped()).unwrap()).unwrap();
+        on["files"][0]["md5"] = serde_json::json!("0".repeat(32));
+        on["files"][0]["urls"] = serde_json::json!([
+            "https://example.com/EV_Nova_Community_Edition.zip",
+            "http://files.evedit.net/a.zip",
+            "https://files.evedit.net.example.com/a.zip",
+            "https://files.evedit.net/moved/a.zip",
+        ]);
+        on["files"][1]["sha256"] = serde_json::json!("0".repeat(64));
+        on["files"][1]["urls"] = serde_json::json!(["https://files.evedit.net/other.zip"]);
+        let mut extra = on["files"][1].clone();
+        extra["id"] = serde_json::json!("something-new");
+        on["files"].as_array_mut().unwrap().push(extra);
+        fs::write(app.0.join("mirror.json"), on.to_string()).unwrap();
         let got = list(&app, &shipped());
-        assert_eq!((&got[0].md5, &got[0].version), (&ours[0].md5, &ours[0].version));
-        assert_eq!(got[1].md5, "");
+        assert_eq!(got.len(), ours.len());
+        for (g, o) in got.iter().zip(&ours) {
+            assert_eq!((&g.id, &g.sha256, &g.md5, g.size), (&o.id, &o.sha256, &o.md5, o.size));
+        }
+        let mut urls = ours[0].urls.clone();
+        urls.push("https://files.evedit.net/moved/a.zip".into());
+        assert_eq!(got[0].urls, urls);
+        assert_eq!(got[1].urls, ours[1].urls);
         let _ = fs::remove_dir_all(&app.0);
     }
 
@@ -365,24 +386,24 @@ mod tests {
         at
     }
 
-    /// A file of the right size with other bytes is refused, by either checksum, and the next address
-    /// tried; the answer names the one the file came from.
+    /// A file with other bytes is refused, by its size or either checksum, and the next address tried;
+    /// the answer names the one the file came from.
     #[test]
     fn a_changed_download_is_refused() {
         let app = here("changed");
-        let at = serve(vec![b"abd", b"abc", b"abc"]);
+        let at = serve(vec![b"abd", b"abcd", b"abc", b"abc"]);
         let mut f = MirrorFile {
             id: String::new(), name: "abc".into(), kind: "game".into(), version: String::new(), file: "abc.zip".into(), size: 3,
             sha256: "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad".into(),
             md5: "900150983cd24fb0d6963f7d28e17f72".into(), modified: String::new(),
-            urls: vec![format!("{at}/one"), format!("{at}/two")],
+            urls: vec![format!("{at}/other"), format!("{at}/bigger"), format!("{at}/right")],
         };
         let (go, dest) = (AtomicBool::new(false), app.0.join("abc.zip"));
         let g = download(&app, &go, &f, &dest, "").unwrap();
-        assert_eq!((g.from, g.md5, g.listed), (format!("{at}/two"), f.md5.clone(), true));
+        assert_eq!((g.from, g.md5, g.listed), (format!("{at}/right"), f.md5.clone(), true));
         assert_eq!(fs::read(&dest).unwrap(), b"abc");
         fs::remove_file(&dest).unwrap();
-        (f.md5, f.urls) = ("0".repeat(32), vec![format!("{at}/three")]);
+        (f.md5, f.urls) = ("0".repeat(32), vec![format!("{at}/again")]);
         assert!(download(&app, &go, &f, &dest, "").unwrap_err().contains("not the expected file"));
         assert!(!dest.exists());
         let _ = fs::remove_dir_all(&app.0);

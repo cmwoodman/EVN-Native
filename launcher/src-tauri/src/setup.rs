@@ -234,9 +234,42 @@ fn output(program: impl AsRef<std::ffi::OsStr>, args: &[&str]) -> Option<String>
     o.status.success().then(|| String::from_utf8_lossy(&o.stdout).trim().to_string())
 }
 
-/// The zig the launcher downloads when the computer has no C compiler: pinned, checked against the
-/// SHA-256 ziglang.org publishes for it.
+/// The zig the launcher downloads when the computer has no C compiler: this version from ziglang.org,
+/// known by the sizes and SHA-256s here, so ziglang.org's word on the day isn't what it's checked
+/// against. They're ziglang.org's own (download/index.json), and the same as winget's (Windows) and
+/// zig-overlay's (all six), looked up 2026-12-24.
 const ZIG_VERSION: &str = "0.16.0";
+const ZIG: &[(&str, &str, u64, &str)] = &[
+    ("aarch64-macos", "tar.xz", 52238004, "b23d70deaa879b5c2d486ed3316f7eaa53e84acf6fc9cc747de152450d401489"),
+    ("x86_64-macos", "tar.xz", 57396836, "0387557ed1877bc6a2e1802c8391953baddba76081876301c522f52977b52ba7"),
+    ("aarch64-linux", "tar.xz", 51211944, "ea4b09bfb22ec6f6c6ceac57ab63efb6b46e17ab08d21f69f3a48b38e1534f17"),
+    ("x86_64-linux", "tar.xz", 55478392, "70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00"),
+    ("x86_64-windows", "zip", 97217739, "68659eb5f1e4eb1437a722f1dd889c5a322c9954607f5edcf337bc3684a75a7e"),
+    ("aarch64-windows", "zip", 93109828, "aee38316ee4111717900f45dd3130145c39289e105541d737eb8c5ed653c78ef"),
+];
+
+/// What a download is, for the window to say before it starts: from where, how big, its checksum.
+#[derive(Serialize, Clone, Debug, PartialEq)]
+pub struct Offer {
+    pub name: String,
+    pub url: String,
+    pub size: u64,
+    pub sha256: String,
+    #[serde(default)]
+    pub md5: String,
+}
+
+/// The zig for this computer; none when there isn't one.
+pub fn zig_offer() -> Option<Offer> {
+    let (target, ext, size, sha) = *ZIG.iter().find(|z| z.0 == zig_target())?;
+    Some(Offer {
+        name: format!("zig {ZIG_VERSION}"),
+        url: format!("https://ziglang.org/download/{ZIG_VERSION}/zig-{target}-{ZIG_VERSION}.{ext}"),
+        size,
+        sha256: sha.into(),
+        md5: String::new(),
+    })
+}
 
 fn zig_target() -> &'static str {
     match (std::env::consts::ARCH, std::env::consts::OS) {
@@ -285,11 +318,12 @@ pub struct Compiler {
     pub name: String,
     /// the launcher can download zig for this computer
     pub can_download: bool,
+    pub zig: Option<Offer>,
 }
 
 pub fn compiler_status(app: &dyn Env) -> Compiler {
     let cc = compiler(app);
-    Compiler { ok: cc.is_some(), name: cc.map(|(_, n)| n).unwrap_or_default(), can_download: !zig_target().is_empty() }
+    Compiler { ok: cc.is_some(), name: cc.map(|(_, n)| n).unwrap_or_default(), can_download: !zig_target().is_empty(), zig: zig_offer() }
 }
 
 // --- making the game -----------------------------------------------------------------------------
@@ -573,26 +607,14 @@ pub fn cancel(building: &Building) {
     }
 }
 
-/// Gets zig: ziglang.org's build for this computer, checked against the SHA-256 its index gives,
-/// unpacked into <data>/zig/<version>.
+/// Gets zig: ziglang.org's build for this computer, checked against the SHA-256 the launcher has for
+/// it (ZIG), unpacked into <data>/zig/<version>.
 pub fn download_zig(app: &dyn Env, building: &Building) -> Result<String, String> {
-    let target = zig_target();
-    if target.is_empty() {
-        return Err("There's no zig for this kind of computer; install clang.".into());
-    }
-    app.log("> https://ziglang.org/download/index.json");
-    let index: serde_json::Value = ureq::get("https://ziglang.org/download/index.json")
-        .call().map_err(|e| format!("ziglang.org: {e}"))?
-        .into_json().map_err(|e| format!("ziglang.org: {e}"))?;
-    let entry = &index[ZIG_VERSION][target];
-    let (url, sha, size) = (
-        entry["tarball"].as_str().ok_or(format!("ziglang.org has no zig {ZIG_VERSION} for {target}"))?,
-        entry["shasum"].as_str().unwrap_or_default().to_string(),
-        entry["size"].as_str().and_then(|s| s.parse::<u64>().ok()).unwrap_or(0),
-    );
+    let z = zig_offer().ok_or("There's no zig for this kind of computer; install clang.")?;
+    let (url, size) = (z.url.as_str(), z.size);
     app.log(&format!("> {url}"));
     let resp = ureq::get(url).call().map_err(|e| format!("{url}: {e}"))?;
-    let mut reader = resp.into_reader();
+    let mut reader = resp.into_reader().take(size + 1);
     let mut bytes = Vec::with_capacity(size as usize);
     let mut buf = vec![0u8; 1 << 16];
     loop {
@@ -604,14 +626,13 @@ pub fn download_zig(app: &dyn Env, building: &Building) -> Result<String, String
             break;
         }
         bytes.extend_from_slice(&buf[..n]);
-        if size > 0 {
-            app.progress(0.9 * bytes.len() as f64 / size as f64, format!("Downloading zig… {} of {} MB", bytes.len() >> 20, size >> 20));
-        }
+        app.progress(0.9 * bytes.len() as f64 / size as f64, format!("Downloading zig… {} of {} MB", bytes.len() >> 20, size >> 20));
     }
     let got = hex(&Sha256::digest(&bytes));
-    if got != sha {
-        return Err(format!("The zig download doesn't match ziglang.org's checksum ({got}, expected {sha}); not using it."));
+    if bytes.len() as u64 != size || got != z.sha256 {
+        return Err(format!("The zig download isn't the file it should be (SHA-256 {got}, expected {}); not using it.", z.sha256));
     }
+    app.log(&format!("SHA-256 {got}: as expected"));
     app.progress(0.92, "Unpacking zig…".into());
     let dir = zig_dir(app)?;
     let tmp = dir.with_extension("tmp");
@@ -631,4 +652,19 @@ pub fn download_zig(app: &dyn Env, building: &Building) -> Result<String, String
     let _ = fs::remove_dir_all(&tmp);
     app.progress(1.0, "zig is ready".into());
     Ok(format!("zig {ZIG_VERSION} is ready."))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn zig_is_pinned() {
+        for (target, ext, size, sha) in ZIG {
+            assert_eq!(*ext, if target.ends_with("windows") { "zip" } else { "tar.xz" });
+            assert!(*size > 40 << 20 && sha.len() == 64 && sha.chars().all(|c| c.is_ascii_hexdigit()), "{target}");
+        }
+        let z = zig_offer().unwrap();
+        assert!(z.url.starts_with("https://ziglang.org/download/0.16.0/zig-"), "{}", z.url);
+    }
 }

@@ -39,6 +39,23 @@
         changed; a folder's plug-ins and pilots are copied into <span class="path" id="home-1"></span>.</p>
     </section>
 
+    <!-- before any other download: what it is, from where, how it's checked; nothing starts until the player says so -->
+    <section id="ask" class="screen" hidden>
+      <h1 id="ask-title"></h1>
+      <p id="ask-why"></p>
+      <dl class="box source">
+        <dt>File</dt><dd class="mono" id="ask-url"></dd>
+        <dt>Size</dt><dd id="ask-size"></dd>
+        <dt>SHA-256</dt><dd class="mono" id="ask-sha"></dd>
+        <dt>MD5</dt><dd class="mono" id="ask-md5"></dd>
+      </dl>
+      <div class="buttons">
+        <button class="pill" id="ask-yes">Download it</button>
+        <button class="pill grey" id="ask-no">Not now</button>
+      </div>
+      <p class="hint-line wide">The launcher came with these checksums. It checks the file against them before using it, and deletes a file that differs.</p>
+    </section>
+
     <!-- 2. make the game -->
     <section id="make" class="screen" hidden>
       <h1 id="make-title">Make the game</h1>

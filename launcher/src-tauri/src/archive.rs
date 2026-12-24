@@ -156,7 +156,7 @@ pub fn list(app: &dyn Env, refresh: bool, current: &str) -> Result<Value, String
             json!({
                 "id": id, "name": it["name"], "category": it["category"], "game": it["game"], "status": it["status"],
                 "description": it["description"], "author": it["author"], "version": it["version"],
-                "file": it["file"], "size": it["size"], "added": it["added"].as_bool().unwrap_or(false),
+                "file": it["file"], "size": it["size"], "sha256": it["sha256"], "path": it["path"], "added": it["added"].as_bool().unwrap_or(false),
                 "submitted": it["submitted"], "resources": it["resources"], "changes": it["changes"],
                 "installed": here.map(|h| json!({ "edition": h["edition"], "file": h["file"], "current": h["sha256"] == it["sha256"] })),
                 "edition": evedit::edition_for(it["game"].as_str().unwrap_or(""), current),

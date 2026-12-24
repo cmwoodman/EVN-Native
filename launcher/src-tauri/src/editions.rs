@@ -39,6 +39,8 @@ pub struct Edition {
     /// mirror.json's id, to download it
     pub tc: Option<String>,
     pub size: u64,
+    /// that download, for the window to say before it starts
+    pub offer: Option<crate::setup::Offer>,
 }
 
 fn is_tc_entry(p: &Path) -> bool {
@@ -68,6 +70,7 @@ pub fn list(mirror: &[crate::fetch::MirrorFile]) -> Vec<Edition> {
             installed: tc.is_none() || tc_installed(name),
             tc: tc.map(str::to_string),
             size: tc.and_then(|id| mirror.iter().find(|f| f.id == id)).map(|f| f.size).unwrap_or(0),
+            offer: tc.and_then(|id| mirror.iter().find(|f| f.id == id)).map(|f| f.offer()),
         })
         .collect();
     let mut others: Vec<String> = fs::read_dir(home())
@@ -80,7 +83,7 @@ pub fn list(mirror: &[crate::fetch::MirrorFile]) -> Vec<Edition> {
         .collect();
     others.sort();
     for n in others {
-        out.push(Edition { name: n, about: "a total conversion".into(), installed: true, tc: None, size: 0 });
+        out.push(Edition { name: n, about: "a total conversion".into(), installed: true, tc: None, size: 0, offer: None });
     }
     out
 }

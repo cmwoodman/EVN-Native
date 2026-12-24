@@ -7,6 +7,7 @@ const dialog = window.__TAURI__.dialog;
 const $ = (id) => document.getElementById(id);
 let state = null;
 let taskName = null;
+let asking = false; // the player is being asked about a download (askFirst)
 let makeAfterCompiler = false; // Windows and Linux: Make the game gets zig first, then makes it
 
 const MB = (b) => (b ? `${Math.round(b / 1048576)} MB` : "");
@@ -39,6 +40,7 @@ async function refresh() {
 
   if (state.running) return show("running");
   if (state.task) return showTask(state.task);
+  if (asking) return;
   if (!state.game.dir || !state.game.ok) {
     setError("get-error", state.game.dir ? state.game.error : "");
     checkSite();
@@ -55,9 +57,9 @@ async function refresh() {
       : mac
         ? `${state.game.name} is made for this Mac from the game's own code. It happens once, takes a few minutes, and needs nothing from the internet.`
         : `${state.game.name} is made for this computer from the game's own code. It happens once and takes a few minutes.` +
-          (fetchZig ? " First the launcher downloads the C compiler it uses, zig, from ziglang.org." : "");
+          (fetchZig ? " It needs a C compiler, zig, from ziglang.org: you're asked before it's downloaded." : "");
     renderGot();
-    $("cc-name").textContent = cc.ok ? cc.name : fetchZig ? "zig, downloaded when you start" : mac ? "none on this Mac" : "none on this computer";
+    $("cc-name").textContent = cc.ok ? cc.name : fetchZig ? "zig, once you say it may be downloaded" : mac ? "none on this Mac" : "none on this computer";
     $("cc-name").className = cc.ok || fetchZig ? "ok" : "missing";
     $("xcode").hidden = cc.ok || !mac;
     $("zig").hidden = cc.ok || !cc.can_download || !mac;
@@ -215,8 +217,37 @@ function segmented(el, choices) {
   }
 }
 
+// Every download but the game's (whose own screen says all this) is shown first, with where it's from
+// and its checksum, and starts only when the player says so.
+function askFirst(title, why, offer) {
+  $("ask-title").textContent = title;
+  $("ask-why").textContent = why;
+  row("ask-url", offer.url);
+  row("ask-size", MB(offer.size));
+  row("ask-sha", offer.sha256);
+  row("ask-md5", offer.md5);
+  asking = true;
+  show("ask");
+  return new Promise((answer) => {
+    const say = (yes) => async () => {
+      asking = false;
+      if (!yes) await refresh();
+      answer(yes);
+    };
+    $("ask-yes").onclick = say(true);
+    $("ask-no").onclick = say(false);
+  });
+}
+
+const askZig = () =>
+  askFirst("Download a C compiler?", "The launcher makes the game with a C compiler, and this computer has none it can use. zig is a free one. It's kept in the launcher's own folder, and used only for this.", state.compiler.zig);
+
 async function pickEdition(e) {
   setError("play-error", "");
+  if (!e.installed) {
+    if (!e.offer) return setError("play-error", `There's no download for ${e.name}.`);
+    if (!(await askFirst(`Download ${e.name}?`, `${e.name} (${e.about}) is a total conversion: game data that EV Nova loads. It isn't on this computer yet. It goes in ${state.home}/${e.name}.`, e.offer))) return;
+  }
   try {
     const ready = await invoke("set_edition", { name: e.name });
     if (ready) await refresh();
@@ -305,14 +336,17 @@ $("choose-zip").onclick = async () => {
 $("src-page").onclick = () => invoke("open_source").catch((err) => setError("get-error", String(err)));
 $("choose").onclick = chooseFolder;
 $("change").onclick = chooseFolder;
-$("make-go").onclick = () => {
+$("make-go").onclick = async () => {
   if (state && state.os !== "macos" && !state.compiler.ok) {
+    if (!(await askZig())) return;
     makeAfterCompiler = true;
     return startTask("get_compiler", "compiler", "make-error");
   }
   startTask("make_game", "make", "make-error");
 };
-$("zig").onclick = () => startTask("get_compiler", "compiler", "make-error");
+$("zig").onclick = async () => {
+  if (await askZig()) startTask("get_compiler", "compiler", "make-error");
+};
 $("xcode").onclick = async () => {
   try {
     await invoke("install_xcode_tools");

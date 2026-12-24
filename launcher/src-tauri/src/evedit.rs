@@ -539,11 +539,9 @@ pub fn fetch_pending(app: &dyn Env, submission: &Value, current: &str, game_dir:
     let k = key(app)?;
     let resp = send(app, &k, "GET", &format!("/v1/pending/{id}/file"), None)?;
     let (got, sha) = save_response(resp, &dir.join(&original), size)?;
-    if let Some(want) = submission["sha256"].as_str() {
-        if want != sha || got != size {
-            let _ = fs::remove_file(dir.join(&original));
-            return Err(format!("The file that came isn't the one sent ({got} bytes, SHA-256 {sha})."));
-        }
+    if submission["sha256"].as_str() != Some(sha.as_str()) || got != size {
+        let _ = fs::remove_file(dir.join(&original));
+        return Err(format!("The file that came isn't the one sent ({got} bytes, SHA-256 {sha})."));
     }
     let data = fs::read(dir.join(&original)).map_err(|e| e.to_string())?;
     let about = convert::About {

@@ -608,12 +608,6 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(Tasks::default())
-        .setup(|app| {
-            // the download list, refreshed quietly in the background
-            let handle = app.handle().clone();
-            thread::spawn(move || fetch::refresh(&handle));
-            Ok(())
-        })
         .invoke_handler(tauri::generate_handler![
             state,
             choose_folder,
