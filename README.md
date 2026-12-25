@@ -4,12 +4,30 @@ Escape Velocity Nova as a native program on macOS and Windows, with Linux as a p
 emulator and no internet connection. The Windows game, EV Nova Community Edition, is statically recompiled from 32-bit
 x86 to C. It runs on a portable stand-in for the Windows APIs it calls.
 
+It's for playing the original game on a modern computer without relying on Wine. The tool that does it is a proven
+one: a recompiler first built for FINAL FANTASY XI ([xi-on-mac](https://github.com/rubymatrix/xi-on-mac) by
+rubymatrix), which turns the game's `.exe` into C, ready to be built as a native program for each system.
+
 The plan, platform by platform, is in [docs/PLAN.md](docs/PLAN.md). That file also records where each stage
 stands and what's next.
 
-**Want to play on a phone or tablet?** EVN-Native is for computers. Keep an eye on
-**[Hyperwake](https://classictwistgames.com/#hyperwake)**, a new, original space trading and combat game in the spirit
-of Escape Velocity, which is coming to mobile.
+## Also from us: Hyperwake
+
+**[Hyperwake](https://classictwistgames.com/#hyperwake)** is a spiritual successor to the Escape Velocity games, and
+it's **free in perpetuity**. It's a new concept from [ClassicTwist](https://classictwistgames.com/), where
+classic-style games get a modern twist: space trading and combat, with a brand-new engine and all-new ships, peoples
+and stories.
+
+- **Graphics:** every world is lit by its own star, black holes bend the light around them, and you can fly inside a
+  Dyson sphere.
+- **Procedural generation:** people design how its ships, worlds and galaxies are generated, and AI helps make the
+  results more varied.
+- **Made by people, with AI's support:** people have a hand in every part of it. The title music is human-made, and
+  human-made sounds will replace today's placeholder effects.
+- **Plug-ins:** a builder is part of the game. A way to bring in plug-ins from the older EV games is in the works.
+
+[An early demo](https://github.com/tagban/Hyperwake/releases) is out for macOS, Windows and Linux, with a test build
+for Android. EVN-Native itself is for computers only.
 
 ## Status
 

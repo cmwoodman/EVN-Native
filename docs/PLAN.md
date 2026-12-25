@@ -188,7 +188,11 @@ prototype, M3 the alpha, and M4 (the launcher) and M5 (plug-ins) together the be
 
 The owner's call, 2026-12-24: EVN-Native is for computers for now. Players who ask about phones or tablets are
 pointed to [Hyperwake](https://classictwistgames.com/#hyperwake), the owner's own original game in EV's spirit,
-which is coming to mobile. The earlier plan is in this file's history (commit 91c4093).
+which has a test build for Android. The earlier plan is in this file's history (commit 91c4093).
+
+The README and evedit.net's home page (`#hyperwake`) each have a section on it (the owner, 2026-12-25): free in
+perpetuity, a spiritual successor to the EV games, and made by people with AI's support. Hyperwake's own site and
+repository are the source for what it can do; keep these two sections in step with them.
 
 ## The launcher (desktop: macOS, Windows, Linux)
 

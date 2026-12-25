@@ -57,6 +57,14 @@
   .ed-dl p { margin: 0; font-size: 13px; color: #cfcfd4; }
   .ed-dl p.fine { font-size: 11.5px; color: var(--text-mute); }
   .ed-btns { display: grid; gap: 8px; }
+  .dl-about { margin: 0; padding: 14px 18px; border-bottom: 1px solid var(--grid); color: #cfcfd4; font-size: 13.5px; }
+  .hw { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+  .hw-pic { margin: 0; background: #000; border-right: 1px solid var(--grid); display: grid; align-content: center; }
+  .hw-pic img { display: block; width: 100%; height: auto; }
+  .hw-pic figcaption { padding: 8px 12px; font-size: 11.5px; color: var(--text-dim); }
+  .hw-text { padding: 18px; display: grid; gap: 10px; align-content: start; }
+  .hw-text p { margin: 0; color: #cfcfd4; font-size: 13.5px; }
+  .hw-btns { display: flex; flex-wrap: wrap; gap: 14px; padding: 4px; }
   .ed-dl [hidden], .ed-dl .btn[hidden] { display: none; }
   /* the project's stages: a bar of seven, then each one */
   .stage-track { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; padding: 16px 16px 4px; }
@@ -159,8 +167,8 @@
     .port-text { grid-row: 2; border-right: 0; padding: 18px 16px 8px; }
     .port-btns { grid-column: 1; grid-row: 3; padding: 8px 12px 16px; background: none; }
     .port-btns .where, .port-btns .rule { display: none; }
-    .two, .plats, .games, .thanks, .ed { grid-template-columns: 1fr; }
-    .ed-about { border-right: 0; border-bottom: 1px solid var(--grid); }
+    .two, .plats, .games, .thanks, .ed, .hw { grid-template-columns: 1fr; }
+    .ed-about, .hw-pic { border-right: 0; border-bottom: 1px solid var(--grid); }
     .makers { grid-template-columns: 1fr; }
     .games { grid-template-columns: 1fr 1fr; gap: 10px; }
     .game .viewport { height: 96px; }
@@ -223,6 +231,7 @@
       <a class="btn block" href="docs.html">Plug-in docs <span class="sub">types, default IDs</span></a>
       <a class="btn block" href="#news">News</a>
       <a class="btn block" href="#evedit" id="ed-hero">EV Edit <span class="sub">coming soon</span></a>
+      <a class="btn block" href="#hyperwake">Hyperwake <span class="sub">our new game</span></a>
       <div class="rule"></div>
       <a class="btn block" href="https://github.com/tagban/EVN-Native">Source on GitHub</a>
       <p class="where">You are docked at evedit.net. Its ships and worlds are EV Nova's own, by ATMOS.</p>
@@ -233,6 +242,7 @@
 <section class="wrap section" id="download">
   <div class="frame"><div class="in">
     <div class="plate"><span class="led"></span><h2>Get the launcher</h2><a class="chip tag" id="dl-tag" hidden></a><span class="dim">It downloads the game and builds it for your machine</span></div>
+    <p class="dl-about">The EV Nova launcher is for playing the original game on a modern computer without relying on Wine. It uses a proven tool, a recompiler first built for FINAL FANTASY XI (<a href="https://github.com/rubymatrix/xi-on-mac">xi-on-mac</a> by rubymatrix): it turns the game’s .exe into C, then builds that as a native program for your system.</p>
     <!-- The buttons go to the files on the latest GitHub release (EV-Nova-<version>-mac.zip,
          -windows-setup.exe, -linux.AppImage, -linux.deb), found by the script below; until it
          answers, or if it doesn't, they go to the release's page. This computer's platform comes first. -->
@@ -256,7 +266,7 @@
         <p class="fine">Music and movies need GStreamer: the .deb recommends <span class="mono">gstreamer1.0-plugins-base</span>, <span class="mono">-good</span> and <span class="mono">-libav</span>.</p>
       </div>
     </div>
-    <div class="mobile-note">Every file is on <a href="https://github.com/tagban/EVN-Native/releases/latest">the latest release on GitHub</a>. For a phone or tablet, keep an eye on <a href="https://classictwistgames.com/#hyperwake">Hyperwake</a>, our new, original space trading and combat game in the spirit of Escape Velocity: it’s coming to mobile.</div>
+    <div class="mobile-note">Every file is on <a href="https://github.com/tagban/EVN-Native/releases/latest">the latest release on GitHub</a>. Want to play on a phone or tablet? See <a href="#hyperwake">Hyperwake</a>, our new game.</div>
   </div></div>
 </section>
 
@@ -293,6 +303,33 @@
   </div></div>
 </section>
 
+<section class="wrap section" id="hyperwake">
+  <div class="frame"><div class="in">
+    <div class="plate"><span class="led"></span><h2>Hyperwake</h2><span class="chip">Free in perpetuity</span><span class="dim">Our new game, a spiritual successor to the Escape Velocity games</span></div>
+    <!-- The picture is Hyperwake's own title card (tagban/Hyperwake, docs/shots/114-title-card.jpg),
+         kept out of this repo: see HYPERWAKE in bundle.py. -->
+    <div class="hw">
+      <figure class="hw-pic">
+        <img src="../../../generated/site-art/hyperwake.jpg" width="1200" height="675" loading="lazy" alt="Hyperwake’s title card: a dark and gold ship with its engine lit, in front of the Orion Nebula">
+        <figcaption>Hyperwake’s title card. Orion Nebula photo: NASA, STScI, Caltech/IPAC.</figcaption>
+      </figure>
+      <div class="hw-text">
+        <p><a href="https://classictwistgames.com/#hyperwake">Hyperwake</a> is a new concept from <a href="https://classictwistgames.com/">ClassicTwist</a>, where classic-style games get a modern twist. It’s a space trading and combat game with a brand-new engine and all-new ships, peoples and stories. It’s free, and always will be.</p>
+        <ul class="ed-list">
+          <li><b>Graphics:</b> every world is lit by its own star, black holes bend the light around them, and you can fly inside a Dyson sphere.</li>
+          <li><b>Procedural generation:</b> people design how its ships, worlds and galaxies are generated, and AI helps make the results more varied.</li>
+          <li><b>Made by people, with AI’s support:</b> people have a hand in every part of it. The title music is human-made, and human-made sounds will replace today’s placeholder effects.</li>
+          <li><b>Plug-ins:</b> a builder is part of the game, for making your own galaxies, ships and stories. A way to bring in plug-ins from the older EV games is in the works.</li>
+        </ul>
+        <div class="hw-btns">
+          <a class="btn red" href="https://github.com/tagban/Hyperwake/releases">Get the demo</a>
+          <a class="btn" href="https://classictwistgames.com/">See ClassicTwist</a>
+        </div>
+        <p class="dim" style="font-size:12.5px">An early demo is out for macOS, Windows and Linux, with a test build for Android.</p>
+      </div>
+    </div>
+  </div></div>
+</section>
 
 <section class="wrap section two">
   <div class="frame" id="news"><div class="in">

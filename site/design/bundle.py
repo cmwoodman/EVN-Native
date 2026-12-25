@@ -34,6 +34,10 @@ OUT = os.path.join(ROOT, 'generated', 'site-upload')
 
 FONT_FILES = ['DejaVuSans.ttf', 'DejaVuSans-Bold.ttf', 'DejaVuSansCondensed-Bold.ttf', 'DejaVuSansMono.ttf',
               'Tinos-Regular.ttf', 'Tinos-Bold.ttf', 'DejaVu-LICENSE.txt', 'Tinos-OFL.txt']
+# The home page's Hyperwake picture: the game's own title card, not under this repo's license, so it stays
+# out of git. Made with: sips -Z 1200 -s format jpeg -s formatOptions 82 <Hyperwake>/docs/shots/114-title-card.jpg
+#   --out generated/site-art/hyperwake.jpg   (<Hyperwake> is a checkout of tagban/Hyperwake)
+HYPERWAKE = os.path.join(ART, 'hyperwake.jpg')
 REWRITES = [('../../../third_party/fonts/', 'fonts/'), ('../../../generated/site-art/', 'art/')]
 
 HTACCESS = """# A preview of the evedit.net design, with sample data: keep it out of search engines.
@@ -76,6 +80,9 @@ def main():
                  + glob.glob(os.path.join(ART, 'Sillycon.ttf')))
     if not art:
         sys.exit('No sprites in generated/site-art. Run: python3 site/design/extract_art.py')
+    if not os.path.isfile(HYPERWAKE):
+        sys.exit('No Hyperwake picture in generated/site-art: see HYPERWAKE in this script')
+    art.append(HYPERWAKE)
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
     os.makedirs(os.path.join(OUT, 'fonts'))

@@ -22,6 +22,10 @@ the end of its name through GitHub's API, and without an answer the buttons go t
 `https://github.com/tagban/EVN-Native/releases/latest`, so a new release needs no change to the
 site. The release's version and date show as a chip in the section's title bar, linking to its notes.
 
+**Hyperwake**, the owner's own new game, has a section on the home page (`#hyperwake`), linked from the banner's
+menu and from the launcher section's note on phones and tablets. Its picture is the game's title card, which
+stays out of git (`HYPERWAKE` in bundle.py).
+
 **EV Edit** has its own section on the home page (`#evedit`), linked from every page's header,
 menu and footer. Its downloads come the same way from `tagban/EVEdit-Native`'s newest release that
 has them (`EVEdit-<version>-mac.zip`, `-windows-setup.exe`, `-linux.AppImage`, `-linux.deb`;
