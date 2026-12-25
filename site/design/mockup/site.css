@@ -235,6 +235,12 @@ h3 { font-size: 14px; }
 .search input:focus, .field:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-dim), inset 0 1px 4px rgba(0,0,0,.9); }
 .search::before { content: ""; position: absolute; left: 11px; top: 9px; width: 9px; height: 9px; border: 2px solid var(--text-dim); border-radius: 50%; }
 .search::after { content: ""; position: absolute; left: 21px; top: 20px; width: 6px; height: 2px; background: var(--text-dim); transform: rotate(45deg); }
+/* The links and the launcher button keep their full width: the search box gives way first, and the
+   rule for narrower windows (below) closes up the rest until the menu takes over at 900px. */
+.nav a, .console .get { white-space: nowrap; }
+.console .brand, .console .nav, .console .get { flex-shrink: 0; }
+.console .wrap > .search { flex: 0 1 240px; min-width: 0; }
+.console .wrap > .search input { width: 100%; }
 .menu-btn { display: none; }
 .menu-panel { display: none; }
 
@@ -331,6 +337,14 @@ h3 { font-size: 14px; }
 .flyby.hover .parrot { animation: hover 1.6s ease-in-out infinite; }
 @keyframes hover { 50% { translate: 0 -6px; } }
 @media (prefers-reduced-motion: reduce) { .parrot.flap .w-up { display: none; } .parrot.flap .w-down { animation: none; } .flyby.hover .parrot { animation: none; } }
+
+/* ---------- narrow window: the header closes up ---------- */
+@media (max-width: 1080px) {
+  .console .wrap { gap: 12px; }
+  .nav { gap: 0; }
+  .nav a { padding: 8px; }
+  .nav a[aria-current="page"]::after { left: 8px; right: 8px; }
+}
 
 /* ---------- phone ---------- */
 @media (max-width: 900px) {
