@@ -1047,6 +1047,24 @@ static void script_key(Wnd* w, const char* name, int down)
 
 static int g_tap_sc = -1;
 static uint64_t g_tap_up_ns;
+/* headless frame-stop tolerance (chunk 26): after Enter Ship the guest can stop presenting frames
+ * entirely in a headless run (chunk 25: the event pump blocks), which freezes the frame-synced
+ * clock and the fixture's remaining actions -- including its quit -- never fire. Once no frame has
+ * come for over 5 s in a headless run, the script clock follows the wall clock through the
+ * frame-less window so the fixture still completes (chunk 21's input-burst tradeoff, for that
+ * tail only). Windowed runs are untouched: their frames keep coming. */
+static int g_headless_checked, g_headless_mode;
+static uint64_t g_stall_wall_ns, g_stall_script_ns, g_stall_now_ms; /* clocks where a frame-less stall began; last adjusted ms */
+static int headless_mode(void)
+{
+    if (!g_headless_checked)
+    {
+        const char* e = getenv("EVN_HEADLESS");
+        g_headless_mode = e && *e && *e != '0';
+        g_headless_checked = 1;
+    }
+    return g_headless_mode;
+}
 /* wall-clock deadline for a scripted press's release: the game can stop flipping frames while a
  * button is held (a transition mid-click), and a purely frame-gated release would then never land.
  * 0 when no press is awaiting its release. */
@@ -1102,9 +1120,38 @@ static void script_run(void)
         return; /* another thread is taking them */
     /* the frame-synced clock (frame_note), not wall time: a game-side stall pauses the waits.
      * A tap's release is the exception (g_up_wall_ns): the game can stop flipping frames while a
-     * button is held, and a frame-gated release would then never land -- the click would hang. */
-    uint64_t now = g_pres.script_ns / 1000000u;
+     * button is held, and a frame-gated release would then never land -- the click would hang.
+     * Headless frame-stop tolerance (chunk 26): in a headless run the guest can stop presenting
+     * frames entirely (the post-Enter-Ship pump block, chunk 25). With no frames the clock above
+     * freezes and the fixture's remaining actions -- its quit included -- never fire. Once no
+     * frame has come for over 5 s, the clock follows the wall clock instead, so the fixture
+     * completes; if frames ever resume, the adjusted clock is carried into script_ns so time
+     * never runs backwards. Windowed runs are untouched: their frames keep coming. */
     uint64_t wall = rt_monotonic_ns();
+    uint64_t now = g_pres.script_ns / 1000000u;
+    if (headless_mode() && g_pres.first_ns && wall > g_pres.frame_ns + 5000000000ull)
+    {
+        if (!g_stall_wall_ns)
+        {
+            g_stall_wall_ns = wall;
+            g_stall_script_ns = g_pres.script_ns;
+            rt_log("[input] headless: no frame for 5 s -- the script clock follows the wall clock\n");
+        }
+        uint64_t adj = g_stall_script_ns / 1000000u + (wall - g_stall_wall_ns) / 1000000ull;
+        if (adj > now)
+            now = adj;
+        g_stall_now_ms = now;
+    }
+    else if (g_stall_wall_ns && g_pres.frame_ns && wall <= g_pres.frame_ns + 5000000000ull)
+    {
+        /* frames are coming again: keep the clock monotonic, then let the frames drive it */
+        if (g_stall_now_ms > now)
+        {
+            g_pres.script_ns = g_stall_now_ms * 1000000ull;
+            now = g_stall_now_ms;
+        }
+        g_stall_wall_ns = 0;
+    }
     while (g_next_act < g_nacts)
     {
         Act* a = &g_acts[g_next_act];
