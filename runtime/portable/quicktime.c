@@ -270,15 +270,22 @@ static uint32_t g_rand_seed = 1;
 
 /* EVN_SEED=<n> (a test run that repeats): the clock starts at the same moment each run (n seconds
  * into 2026, and on with the game's own clock), and QuickDraw's Random starts from n. The game seeds
- * its random numbers from GetDateTime, so where the ship starts and what it meets repeat too. */
+ * its random numbers from GetDateTime, so where the ship starts and what it meets repeat too.
+ * EVN_DETERMINISTIC=1: drop the elapsed-seconds term as well, so GetDateTime returns the SAME
+ * second on every call of every run — the seed no longer depends on thread timing (chunk 29). */
 static int g_seeded;
+static int g_deterministic;
 static uint32_t g_seed;
 
 /* seconds since 1904-01-01, local time, as the Mac counts */
 static uint32_t mac_now(void)
 {
     if (g_seeded)
+    {
+        if (g_deterministic)
+            return 3850329600u + g_seed; /* fixed: no elapsed-time term */
         return 3850329600u + g_seed + (uint32_t)(k32_game_ns() / 1000000000u); /* 2026-01-01 */
+    }
     /* local = UTC - bias (plat.h), which is tm_gmtoff on POSIX and the time zone's bias on Windows */
     int64_t t = (int64_t)(plat_wall_ms() / 1000u);
     return (uint32_t)(t - (int64_t)plat_utc_bias_minutes() * 60 + 2082844800LL);
@@ -633,6 +640,8 @@ void quicktime_init(void)
     const char* seed = getenv("EVN_SEED");
     if (seed && *seed)
         g_seeded = 1, g_seed = (uint32_t)strtoul(seed, NULL, 10);
+    const char* det = getenv("EVN_DETERMINISTIC");
+    g_deterministic = det && *det && *det != '0';
     g_rand_seed = (g_seeded ? g_seed : mac_now() ^ (uint32_t)rt_monotonic_ns()) & 0x7FFFFFFFu;
     if (!g_rand_seed)
         g_rand_seed = 1;

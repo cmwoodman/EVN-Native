@@ -105,6 +105,17 @@ static void hector_hook(Guest* g)
 
 __attribute__((constructor)) static void hector_register(void)
 {
-    g_seed = (uint32_t)time(NULL) | 1u;
+    /* EVN_DETERMINISTIC=1: seed from EVN_SEED (or a fixed constant) so Hector's
+     * per-system-entry roll is reproducible across runs too (chunk 29). */
+    const char* det = getenv("EVN_DETERMINISTIC");
+    if (det && *det && *det != '0')
+    {
+        const char* seed = getenv("EVN_SEED");
+        g_seed = (seed && *seed) ? (uint32_t)strtoul(seed, NULL, 10) : 12345u;
+        if (!g_seed)
+            g_seed = 1u;
+    }
+    else
+        g_seed = (uint32_t)time(NULL) | 1u;
     rt_hook_hector = hector_hook;
 }

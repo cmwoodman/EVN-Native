@@ -673,14 +673,37 @@ static void sh_ExitProcess(Guest* g) { rt_log("[recomp] ExitProcess(%u)\n", ARG(
 
 /* --- time --------------------------------------------------------------------------------------- */
 /* The game's clock: the monotonic clock less the time it was stopped (the shell's panels pause the
- * game, and it must not see the time pass and catch up). */
+ * game, and it must not see the time pass and catch up).
+ *
+ * EVN_DETERMINISTIC=1 (chunk 29): a fixed-step clock instead. The counter advances ONLY by what the
+ * guest itself asks to sleep (sh_Sleep), so every clock read — GetTickCount, timeGetTime,
+ * QueryPerformanceCounter, Microseconds, movie timing — is a function of the guest's own sleep
+ * schedule rather than of host wall time and thread interleaving. With QuickTime's GetDateTime
+ * frozen to its seed (quicktime.c) and Hector's RNG seeded from EVN_SEED (hector.c), the same
+ * input script then replays to the same game state. Default (unset) behaviour is untouched. */
 static uint64_t g_stopped_ns, g_stop_t0;
 static int g_stopped;
+static int g_det_clock;
+static uint64_t g_det_ns;
+
+static int evn_det_env(void)
+{
+    const char* d = getenv("EVN_DETERMINISTIC");
+    return d && *d && *d != '0';
+}
 
 uint64_t k32_game_ns(void)
 {
+    if (g_det_clock)
+        return g_det_ns;
     uint64_t t = rt_monotonic_ns();
     return t - g_stopped_ns - (g_stopped ? t - g_stop_t0 : 0);
+}
+
+void k32_det_advance_ns(uint64_t ns)
+{
+    if (g_det_clock)
+        g_det_ns += ns;
 }
 
 void k32_clock_stop(int on)
@@ -714,6 +737,7 @@ static void sh_GetSystemTimeAsFileTime(Guest* g)
 static void sh_Sleep(Guest* g)
 {
     uint32_t ms = ARG(0);
+    k32_det_advance_ns((uint64_t)ms * 1000000ull); /* fixed-step clock: the guest's own schedule IS time */
     gt_unlock();
     if (ms)
         plat_sleep_ms(ms);
@@ -850,5 +874,6 @@ void k32_init(const char* game_dir, const char* exe_path)
 {
     snprintf(g_game_dir, sizeof g_game_dir, "%s", game_dir);
     snprintf(g_exe_path, sizeof g_exe_path, "%s", exe_path);
+    g_det_clock = evn_det_env();
     thunk_register(K32);
 }
