@@ -1109,7 +1109,11 @@ static void script_run(void)
     {
         Act* a = &g_acts[g_next_act];
         int is_up = !strcmp(a->op, "up") || !strcmp(a->op, "cup") || !strcmp(a->op, "kup");
-        int backstop = is_up && g_up_wall_ns && wall >= g_up_wall_ns;
+        /* a press's wall deadline has passed: every action up to and including its paired release
+         * fires off the wall clock, so a frame-less window mid-drag cannot strand the release
+         * behind a frame-gated move (chunk 22's drag gap). Re-checked per action; cleared when
+         * the release runs. */
+        int backstop = g_up_wall_ns && wall >= g_up_wall_ns;
         if (a->ms > now && !backstop)
             break;
         g_next_act++;
@@ -1158,18 +1162,46 @@ static void script_run(void)
         else
             rt_log("[input] line %d: no action \"%s\"\n", a->line, a->op);
         /* arm/clear the release backstop: a press's wall deadline is now plus its paired release's
-         * own hold offset plus a 400 ms grace, so a long hold is never cut short while frames flow */
+         * own hold offset plus a 400 ms grace, so a long hold is never cut short while frames flow.
+         * The pairing scan skips over intervening moves (chunk 22's drag gap: down ... move ... up
+         * is one drag whose release is also frame-gated, so a frame-less window mid-drag would
+         * strand it). A drag's release carries different coords than its press, so mouse presses
+         * pair by button; key presses pair by key name. Any other action ends the search. */
         if (!strcmp(a->op, "down") || !strcmp(a->op, "cdown") || !strcmp(a->op, "kdown"))
         {
             g_up_wall_ns = 0;
-            if (g_next_act < g_nacts)
+            int is_key = a->op[0] == 'k';
+            for (unsigned j = g_next_act; j < g_nacts; ++j)
             {
-                Act* nx = &g_acts[g_next_act];
+                Act* nx = &g_acts[j];
+                if (!strcmp(nx->op, "move") || !strcmp(nx->op, "cmove"))
+                    continue;
                 int paired = (!strcmp(a->op, "down") && !strcmp(nx->op, "up")) ||
                              (!strcmp(a->op, "cdown") && !strcmp(nx->op, "cup")) ||
                              (!strcmp(a->op, "kdown") && !strcmp(nx->op, "kup"));
-                if (paired && !strcmp(nx->arg, a->arg))
+                if (paired)
+                {
+                    if (is_key)
+                    {
+                        if (strcmp(nx->arg, a->arg))
+                            break; /* different key: not this press's release */
+                    }
+                    else
+                    {
+                        /* buttons match when both names are empty (left) or equal */
+                        const char* ab = strchr(a->arg, ' ');
+                        const char* nb = strchr(nx->arg, ' ');
+                        ab = ab ? strchr(ab + 1, ' ') : NULL; /* third field, if any */
+                        nb = nb ? strchr(nb + 1, ' ') : NULL;
+                        ab = ab ? ab + 1 : NULL;
+                        nb = nb ? nb + 1 : NULL;
+                        if ((ab == NULL) != (nb == NULL) || (ab && strcmp(ab, nb)))
+                            break; /* different button: not this press's release */
+                    }
                     g_up_wall_ns = wall + ((nx->ms - a->ms) + 400u) * 1000000ull;
+                    break;
+                }
+                break; /* a press followed by anything else that is not its release: unpaired */
             }
         }
         if (is_up)
