@@ -139,7 +139,13 @@ static struct
     int dirty, failed;
     uint64_t last_ns;  /* when a frame was last drawn */
     uint64_t first_ns; /* when the first frame came: scripted input counts from it */
-    char wshot[256];   /* scripted input's "wshot": the window's picture, read back at the next draw */
+    uint64_t frame_ns; /* when the last frame came */
+    uint64_t script_ns; /* the script clock: frames move it, at most 250 ms per frame however long
+                         * the gap was, so a game-side stall pauses the fixture's waits instead of
+                         * spending them all at once when frames resume (chunk 22) */
+    int wshot_qn;                   /* queued "wshot" paths, oldest first */
+    char wshot_q[8][256];           /* scripted input's "wshot": the window's picture, read back one
+                                     * per draw; a queue so a burst cannot overwrite itself */
 } g_pres;
 
 /* What user32_present gets is a canvas: the game's picture at g_frame in it, with whatever the
@@ -782,8 +788,9 @@ static void pres_draw(void)
     SDL_SetRenderDrawColor(g_pres.r, 0, 0, 0, 255);
     SDL_RenderClear(g_pres.r);
     SDL_RenderTexture(g_pres.r, g_pres.tex, NULL, NULL);
-    if (g_pres.wshot[0])
+    if (g_pres.wshot_qn) /* one queued capture per draw: the queue keeps a burst's shots in order */
     {
+        const char* shot = g_pres.wshot_q[0];
         SDL_Surface* got = SDL_RenderReadPixels(g_pres.r, NULL);
         SDL_Surface* rgb = got ? SDL_ConvertSurface(got, SDL_PIXELFORMAT_XRGB8888) : NULL;
         int ok = 0;
@@ -794,14 +801,14 @@ static void pres_draw(void)
             {
                 for (int y = 0; y < rgb->h; ++y)
                     memcpy(tight + (size_t)y * (size_t)rgb->w, (const char*)rgb->pixels + (size_t)y * (size_t)rgb->pitch, (size_t)rgb->w * 4);
-                ok = user32_save_png(g_pres.wshot, tight, rgb->w, rgb->h);
+                ok = user32_save_png(shot, tight, rgb->w, rgb->h);
                 free(tight);
             }
         }
-        rt_log("[input] window %d x %d -> %s%s\n", rgb ? rgb->w : 0, rgb ? rgb->h : 0, g_pres.wshot, ok ? "" : " (failed)");
+        rt_log("[input] window %d x %d -> %s%s\n", rgb ? rgb->w : 0, rgb ? rgb->h : 0, shot, ok ? "" : " (failed)");
         SDL_DestroySurface(rgb);
         SDL_DestroySurface(got);
-        g_pres.wshot[0] = 0;
+        memmove(g_pres.wshot_q[0], g_pres.wshot_q[1], (size_t)(--g_pres.wshot_qn) * sizeof g_pres.wshot_q[0]);
     }
     SDL_RenderPresent(g_pres.r);
     g_pres.dirty = 0;
@@ -815,7 +822,10 @@ static int on_window_thread(void)
 }
 
 /* Takes the frame: the pixel buffer (the "shot" action writes from it) and the frame clock
- * (first_ns, which scripted input times its actions from). */
+ * (script_ns, which scripted input times its actions from). The script clock only moves while
+ * frames come, and by at most 250 ms per frame however long the gap was: a game-side stall (the
+ * landing's, say) then pauses the fixture's waits instead of spending them all at once when the
+ * frames resume and every due action would otherwise fire in one burst (chunk 22). */
 static void frame_note(const uint32_t* px, int w, int h)
 {
     if (w <= 0 || h <= 0)
@@ -830,8 +840,15 @@ static void frame_note(const uint32_t* px, int w, int h)
     }
     memcpy(g_pres.px, px, n * 4);
     g_pres.w = w, g_pres.h = h, g_pres.dirty = 1;
+    uint64_t now = rt_monotonic_ns();
     if (!g_pres.first_ns)
-        g_pres.first_ns = rt_monotonic_ns();
+        g_pres.first_ns = g_pres.frame_ns = now;
+    else
+    {
+        uint64_t gap = now - g_pres.frame_ns;
+        g_pres.frame_ns = now;
+        g_pres.script_ns += gap < 250000000u ? gap : 250000000u;
+    }
 }
 
 void user32_present(const uint32_t* px, int w, int h)
@@ -844,15 +861,17 @@ void user32_present(const uint32_t* px, int w, int h)
 }
 
 /* present.c's headless path: the frame clock and the "shot" pixel buffer, without drawing to
- * the window. Scripted input (EVN_INPUT) times itself from first_ns, so headless runs need it. */
+ * the window. Scripted input (EVN_INPUT) times itself from the frame clock, so headless runs need it. */
 void user32_frame_headless(const uint32_t* px, int w, int h)
 {
     frame_note(px, w, h);
 }
 
 /* --- scripted input (EVN_INPUT=<file>) --------------------------------------------------------------
- * For repeatable runs: one action a line, at a time in milliseconds from the first frame ("+ms": after
- * the line before), at a point in the game's client (its screen):
+ * For repeatable runs: one action a line, at a time in milliseconds of frame time from the first
+ * frame ("+ms": after the line before), at a point in the game's client (its screen). The clock is
+ * the frames', not the wall's (frame_note): a game-side stall pauses the waits instead of spending
+ * them, so the fixture keeps its spacing across a landing's 15 s or so:
  *   2000 click 512 300          (+ "right" for the right button; held 100 ms)
  *   +500 move 100 100
  *   +500 down 10 10 / up 20 20  (a drag)
@@ -1028,6 +1047,10 @@ static void script_key(Wnd* w, const char* name, int down)
 
 static int g_tap_sc = -1;
 static uint64_t g_tap_up_ns;
+/* wall-clock deadline for a scripted press's release: the game can stop flipping frames while a
+ * button is held (a transition mid-click), and a purely frame-gated release would then never land.
+ * 0 when no press is awaiting its release. */
+static uint64_t g_up_wall_ns;
 
 static void push_key(SDL_Scancode sc, int down)
 {
@@ -1077,11 +1100,20 @@ static void script_run(void)
         return;
     if (plat_atomic_cas32(&g_acts_busy, 0, 1) != 0)
         return; /* another thread is taking them */
-    uint64_t now = (rt_monotonic_ns() - g_pres.first_ns) / 1000000u;
-    while (g_next_act < g_nacts && g_acts[g_next_act].ms <= now)
+    /* the frame-synced clock (frame_note), not wall time: a game-side stall pauses the waits.
+     * A tap's release is the exception (g_up_wall_ns): the game can stop flipping frames while a
+     * button is held, and a frame-gated release would then never land -- the click would hang. */
+    uint64_t now = g_pres.script_ns / 1000000u;
+    uint64_t wall = rt_monotonic_ns();
+    while (g_next_act < g_nacts)
     {
-        Act* a = &g_acts[g_next_act++];
-        rt_log("[input] %llu ms: %s %s\n", (unsigned long long)now, a->op, a->arg);
+        Act* a = &g_acts[g_next_act];
+        int is_up = !strcmp(a->op, "up") || !strcmp(a->op, "cup") || !strcmp(a->op, "kup");
+        int backstop = is_up && g_up_wall_ns && wall >= g_up_wall_ns;
+        if (a->ms > now && !backstop)
+            break;
+        g_next_act++;
+        rt_log("[input] %llu ms: %s %s%s\n", (unsigned long long)now, a->op, a->arg, backstop ? " (wall)" : "");
         if (!strcmp(a->op, "move") || !strcmp(a->op, "down") || !strcmp(a->op, "up") || !strcmp(a->op, "cmove") ||
             !strcmp(a->op, "cdown") || !strcmp(a->op, "cup"))
             script_mouse(w, a->op, a->arg);
@@ -1103,7 +1135,16 @@ static void script_run(void)
         }
         else if (!strcmp(a->op, "wshot")) /* what the window shows, bars and all */
         {
-            snprintf(g_pres.wshot, sizeof g_pres.wshot, "%s", a->arg);
+            /* a queue, not one slot: a burst would otherwise overwrite itself before the next
+             * draw could read it back (chunk 21's missing c2-port capture) */
+            if (g_pres.wshot_qn == (int)(sizeof g_pres.wshot_q / sizeof g_pres.wshot_q[0]))
+            {
+                rt_log("[input] wshot queue full, dropping %s\n", g_pres.wshot_q[0]);
+                memmove(g_pres.wshot_q[0], g_pres.wshot_q[1],
+                    (size_t)(sizeof g_pres.wshot_q / sizeof g_pres.wshot_q[0] - 1) * sizeof g_pres.wshot_q[0]);
+                g_pres.wshot_qn--;
+            }
+            snprintf(g_pres.wshot_q[g_pres.wshot_qn++], sizeof g_pres.wshot_q[0], "%s", a->arg);
             g_pres.dirty = g_pres.px != NULL;
         }
         else if (!strcmp(a->op, "log"))
@@ -1116,6 +1157,23 @@ static void script_run(void)
         }
         else
             rt_log("[input] line %d: no action \"%s\"\n", a->line, a->op);
+        /* arm/clear the release backstop: a press's wall deadline is now plus its paired release's
+         * own hold offset plus a 400 ms grace, so a long hold is never cut short while frames flow */
+        if (!strcmp(a->op, "down") || !strcmp(a->op, "cdown") || !strcmp(a->op, "kdown"))
+        {
+            g_up_wall_ns = 0;
+            if (g_next_act < g_nacts)
+            {
+                Act* nx = &g_acts[g_next_act];
+                int paired = (!strcmp(a->op, "down") && !strcmp(nx->op, "up")) ||
+                             (!strcmp(a->op, "cdown") && !strcmp(nx->op, "cup")) ||
+                             (!strcmp(a->op, "kdown") && !strcmp(nx->op, "kup"));
+                if (paired && !strcmp(nx->arg, a->arg))
+                    g_up_wall_ns = wall + ((nx->ms - a->ms) + 400u) * 1000000ull;
+            }
+        }
+        if (is_up)
+            g_up_wall_ns = 0;
     }
     plat_atomic_cas32(&g_acts_busy, 1, 0);
 }
