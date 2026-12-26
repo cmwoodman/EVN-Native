@@ -51,6 +51,14 @@ int gwin_init(void)
         g_used[g] = 1;
     for (uint32_t g = HIGH_RESERVED / GRANULE; g < GRANULES; ++g)
         g_used[g] = 1;
+    /* The zero page is committed, as on Windows: a read through NULL yields 0 instead of
+     * faulting the process. The recompiled CE code dereferences NULL list-accessor
+     * results (EVO Magma plug-ins, WORKLOG chunks 19-21: a guest read of address 0 hit
+     * the PROT_NONE reservation and died with SIGBUS; load-sensitive, 2/2 under load,
+     * 0/3 idle). One page is the cheapest faithful answer — Windows maps the zero page
+     * for exactly this reason. */
+    if (!gwin_commit(0, PAGE))
+        return 0;
     return 1;
 }
 
