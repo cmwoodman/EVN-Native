@@ -11,7 +11,16 @@
 # The log names the movie ("[qt] NewMovieFromFile ... Race N.mov: 768 x 384, 4.5 s") and the
 # GWorld the game draws it into. In the bar, two offers come first (No to each); a goodbye may
 # follow the second, or not, by the threads' timing: the click on its Okay lands on the bar's
-# picture when it doesn't come. Checked 2026-12-01 (Race 1 and Race 2 played, 4,000 credits won).
+# picture when it doesn't come. Checked 2026-12-01 (Race 1 and Race 2 played, 4,000 credits won)
+# and again 2026-12-26 (chunk 28, two runs): the race leg fires on EVN_SEED=2 — a Race N.mov
+# (768 x 384, 4.53 s) opens and the result text draws; the movie number and the winner are both
+# randomised per run. The Gamble (585 428) and blue-racer (338 405) clicks are confirmed on target
+# (no re-aim needed) and the GRN frame is byte-identical across runs. The GRN screen is a PICT
+# with no text trace — spot the race by the NewMovieFromFile log line and the gm shots, not
+# EVN_TRACE_TEXT. The leg is still seed-sensitive outside this fixture: a new pilot's start planet
+# varies even under EVN_SEED (the threads' timing), so on some seeds the approach falls short
+# ("too far away to land") or pirates kill the pilot pre-landing (chunk 28: seeds 1 and 3 miss,
+# seed 2 wins). A fixed-step clock (m3-nova.txt's note) is the real fix.
 
 1000 click 512 384
 16000 click 622 438           # Enter Ship
