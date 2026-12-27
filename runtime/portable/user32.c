@@ -1091,6 +1091,16 @@ static void script_key(Wnd* w, const char* name, int down)
 
 static int g_tap_sc = -1;
 static uint64_t g_tap_up_ns;
+/* Det-mode release clock (chunk 33): under EVN_DETERMINISTIC=1 the scripted release backstop and
+ * the tap-release timer ride the SCRIPT clock -- which frame_note ties to the guest clock
+ * (k32_game_ns deltas, chunk 32) -- instead of host wall time, so ALL input-release timing is a
+ * function of the deterministic clock. Trade-off: in det mode a frame-less window now also
+ * freezes these deadlines (the chunk-26 headless tolerance still unblocks them after 5 s of no
+ * frames); windowed det runs keep presenting frames, so they advance as before. */
+static uint64_t release_clock_ns(void)
+{
+    return det_mode() ? g_pres.script_ns : rt_monotonic_ns();
+}
 /* headless frame-stop tolerance (chunk 26): after Enter Ship the guest can stop presenting frames
  * entirely in a headless run (chunk 25: the event pump blocks), which freezes the frame-synced
  * clock and the fixture's remaining actions -- including its quit -- never fire. Once no frame has
@@ -1136,13 +1146,13 @@ void user32_tap_key(int scancode)
         push_key((SDL_Scancode)g_tap_sc, 0);
     push_key((SDL_Scancode)scancode, 1);
     g_tap_sc = scancode;
-    g_tap_up_ns = rt_monotonic_ns() + 100000000u;
+    g_tap_up_ns = release_clock_ns() + 100000000u;
 }
 
 /* the actions that are due, as SDL events the pump then takes like any other */
 static void script_run(void)
 {
-    if (g_tap_sc >= 0 && rt_monotonic_ns() >= g_tap_up_ns)
+    if (g_tap_sc >= 0 && release_clock_ns() >= g_tap_up_ns)
     {
         push_key((SDL_Scancode)g_tap_sc, 0);
         g_tap_sc = -1;
@@ -1172,6 +1182,11 @@ static void script_run(void)
      * completes; if frames ever resume, the adjusted clock is carried into script_ns so time
      * never runs backwards. Windowed runs are untouched: their frames keep coming. */
     uint64_t wall = rt_monotonic_ns();
+    /* Det mode (chunk 33): the release backstop rides the script/guest clock, not wall time, so
+     * release timing is a function of the deterministic clock. The headless frame-stop tolerance
+     * below deliberately stays wall-based: it rescues frame PRODUCTION, and in det mode a stalled
+     * guest also freezes its own clock -- the tolerance is what unblocks the script clock then. */
+    uint64_t rclk = release_clock_ns();
     uint64_t now = g_pres.script_ns / 1000000u;
     if (headless_mode() && g_pres.first_ns && wall > g_pres.frame_ns + 5000000000ull)
     {
@@ -1204,7 +1219,7 @@ static void script_run(void)
          * fires off the wall clock, so a frame-less window mid-drag cannot strand the release
          * behind a frame-gated move (chunk 22's drag gap). Re-checked per action; cleared when
          * the release runs. */
-        int backstop = g_up_wall_ns && wall >= g_up_wall_ns;
+        int backstop = g_up_wall_ns && rclk >= g_up_wall_ns;
         if (a->ms > now && !backstop)
             break;
         g_next_act++;
@@ -1289,7 +1304,7 @@ static void script_run(void)
                         if ((ab == NULL) != (nb == NULL) || (ab && strcmp(ab, nb)))
                             break; /* different button: not this press's release */
                     }
-                    g_up_wall_ns = wall + ((nx->ms - a->ms) + 400u) * 1000000ull;
+                    g_up_wall_ns = rclk + ((nx->ms - a->ms) + 400u) * 1000000ull;
                     break;
                 }
                 break; /* a press followed by anything else that is not its release: unpaired */
