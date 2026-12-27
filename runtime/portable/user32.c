@@ -821,6 +821,35 @@ static int on_window_thread(void)
     return w && w->tid == gt_self()->tid;
 }
 
+/* EVN_DETERMINISTIC=1 (chunk 32, attempt 2): advance the script clock by the GUEST's own clock
+ * delta -- the guest time it spent sleeping since the previous frame -- instead of by host wall
+ * time. Attempt 1 used a fixed step per frame (default 50 ms, assuming the ~19-20 fps headless
+ * present pace of chunk 22), but the present rate actually swings between ~3 and ~11 fps
+ * (flight/landing vs. menus), so a fixed step let the script clock drift away from the guest
+ * clock (k32_game_ns) the game's own state advances on: the fixture ran at a fraction of guest
+ * time and never completed. The guest delta keeps the two in lockstep at ANY present rate: an
+ * action at script-ms T fires once the guest has advanced T ms, exactly as in a default run
+ * where the guest clock IS wall time. EVN_DET_FRAME_MS, when set, forces a fixed step instead
+ * (attempt 1's behaviour, kept as an override). Default (unset) behaviour is untouched:
+ * script_ns still advances by the wall gap between frames (capped at 250 ms). */
+static int g_det_checked, g_det_mode, g_det_fixed_step;
+static uint64_t g_det_frame_ns;
+static uint64_t g_det_last_guest_ns; /* guest clock at the previous frame (det mode) */
+static int det_mode(void)
+{
+    if (!g_det_checked)
+    {
+        const char* e = getenv("EVN_DETERMINISTIC");
+        g_det_mode = e && *e && *e != '0';
+        const char* s = getenv("EVN_DET_FRAME_MS");
+        g_det_fixed_step = s && *s; /* explicit step => fixed-step mode */
+        long ms = g_det_fixed_step ? atol(s) : 0;
+        g_det_frame_ns = (uint64_t)(ms > 0 ? ms : 50) * 1000000ull;
+        g_det_checked = 1;
+    }
+    return g_det_mode;
+}
+
 /* Takes the frame: the pixel buffer (the "shot" action writes from it) and the frame clock
  * (script_ns, which scripted input times its actions from). The script clock only moves while
  * frames come, and by at most 250 ms per frame however long the gap was: a game-side stall (the
@@ -842,12 +871,27 @@ static void frame_note(const uint32_t* px, int w, int h)
     g_pres.w = w, g_pres.h = h, g_pres.dirty = 1;
     uint64_t now = rt_monotonic_ns();
     if (!g_pres.first_ns)
+    {
         g_pres.first_ns = g_pres.frame_ns = now;
+        if (det_mode())
+            g_det_last_guest_ns = k32_game_ns(); /* measure guest time from the first frame */
+    }
     else
     {
         uint64_t gap = now - g_pres.frame_ns;
         g_pres.frame_ns = now;
-        g_pres.script_ns += gap < 250000000u ? gap : 250000000u;
+        if (det_mode() && !g_det_fixed_step)
+        {
+            /* chunk 32 attempt 2: advance by the guest's own clock delta, not host
+             * wall time, so replay timing tracks the clock the game's state runs on */
+            uint64_t gnow = k32_game_ns();
+            uint64_t d = gnow - g_det_last_guest_ns;
+            g_det_last_guest_ns = gnow;
+            g_pres.script_ns += (d < 1000000000u ? d : 1000000000u);
+        }
+        else
+            g_pres.script_ns += det_mode() ? g_det_frame_ns
+                                           : (gap < 250000000u ? gap : 250000000u);
     }
 }
 
