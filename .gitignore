@@ -18,8 +18,8 @@ __pycache__/
 # wrangler (tools/setup_api.sh) keeps its cache here
 /.wrangler/
 
-# runtime scratch (chunk 33 housekeeping): local framework drops and the
-# per-user settings dir the app creates next to the game data
-/Frameworks/
+# runtime scratch (chunk 33 housekeeping): local framework drops (Frameworks is
+# a symlink — no trailing slash) and the per-user settings dir
+/Frameworks
 /evn-user/
 
